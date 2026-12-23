@@ -13,18 +13,18 @@ Univeristy of California, Berkeley
 
 Coursework Completed:
 
-DataSci200 - Python Programming for Data Science
+DataSci200 - Introduction to Data Science Programming 
 
 DataSci201 - Research Design and Applications for Data and Analysis 
 
-DataSci203 - Statistics
+DataSci203 - Statistics for Data Science
 
 DataSci205 - Data Engineering
 
-DataSci207 - Machine Learning
+DataSci207 - Applied Machine Learning 
 
 DataSci209 - Data Visualization
 
-DataSci241 - Experiment Design
+DataSci241 - Experiments and Causal Inference
 
 DataSci271 - Applied Time Series Analysis and Forecasting
