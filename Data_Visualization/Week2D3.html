@@ -1,0 +1,101 @@
+<!doctype html>
+<notebook theme="air">
+  <title>Week 2 Assignment</title>
+  <script id="0" type="application/vnd.observable.javascript">
+    md`# Week 2 Assignment
+
+    Please complete and submit links to bCourses for **each of the three tracks**.
+
+    For \`D3\` and \`Altair\` sections, we want you to focus on getting familiar with reading and aggregating the data using the APIs. 
+    You are welcome to create visualizations, but it is only required for the \`Tableau\` section.`
+  </script>
+  <script id="4" type="application/vnd.observable.javascript">
+    md`## D3
+
+    This weeks assignment is to take the attached dataset here (click on the pin on the right nav in Observable to see the data), **(1) group by nationality, then (2) count the number of players and, separately, the average age**. You can fork this notebook and work here directly.
+
+    ### Instructions for submitting
+
+    ${observable_instructions}.
+
+    File attachment code, so it will come with the fork:`
+  </script>
+  <script id="103" type="application/vnd.observable.javascript" pinned="">
+    data = FileAttachment("players_20.csv").csv()
+  </script>
+  <script id="193" type="application/vnd.observable.javascript" pinned="">
+    datagn = Array.from(
+      d3.rollup(
+        data,
+        (v) => ({
+          count: v.length,
+          avgAge: d3.mean(v, (d) => d.age)
+        }),
+        (d) => d.nationality
+      ),
+      ([nationality, stats]) => ({
+        nationality,
+        count: stats.count,
+        avgAge: stats.avgAge
+      })
+    )
+  </script>
+  <script id="217" type="application/vnd.observable.javascript" pinned="">
+    import { Table } from "@observablehq/inputs"
+  </script>
+  <script id="219" type="application/vnd.observable.javascript" pinned="">
+    Table(datagn)
+  </script>
+  <script id="227" type="text/markdown">
+    D3 Note:
+    Completed with the help of Microsoft Copulot, asking "In D3 using JavaScript, show me how to group a dataset by a specific column and perform aggregations based on that column and display the output as a table."
+  </script>
+  <script id="9" type="application/vnd.observable.javascript">
+    md`## Altair
+
+    This weeks assignment is to take the dataset attached above, and using Pandas group by nationality, count the number of players and average age. Submit the link to the Google Collaboratory notebook.
+    [Here is a notebook to start from](https://drive.google.com/file/d/1QsxyyGwNOlPNr7i4sVtEki813lqju7a_/view?usp=sharing).
+
+    You can upload the data (you downloaded from Observable) to your Google Collab workspace by running:
+
+    \`\`\`
+    from google.colab import files
+    files.upload()
+    \`\`\`
+
+    which will prompt you to upload the data file to your workspace. You can then read in the file:
+
+    \`\`\`
+    df = pd.read_csv("/content/players_20.csv")
+    df.head()
+    \`\`\`
+
+    The data goes away when the runtime shuts down, but the plots should still be there from altair.
+
+    ${altair_instructions}`
+  </script>
+  <script id="11" type="application/vnd.observable.javascript">
+    md`## Tableau
+
+    This weeks assignment is to take the dataset attached above, and show a table of counts of players by nationality along with average age. Submit the Tableau Public or Observable link to your vis (you can embed Tableau Public into Observable [like this](https://observablehq.com/d/5a54f49de003fc8e?collection=@berkeleyvis/scratchbooks)).
+
+    ${tableau_instructions}`
+  </script>
+  <script id="53" type="application/vnd.observable.javascript">
+    md`# Peer Review Prompts
+
+    Just one question prompt this week:
+
+    - Does the aggregation in each tool appear correct?
+
+    ${peer_review_instructions}`
+  </script>
+  <script id="90" type="application/vnd.observable.javascript">
+    import {
+      observable_instructions,
+      altair_instructions,
+      tableau_instructions,
+      peer_review_instructions
+    } from "@berkeleyvis/how-to-submit-assignments"
+  </script>
+</notebook>
