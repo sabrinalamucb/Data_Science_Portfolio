@@ -1,0 +1,17 @@
+# Potential Outcomes Notation 
+
+## Explain the notation $Y_i(1)$.  
+
+**Answer:** This notation indicates that Y is the outcome variable and the i term represents it is the ith observation and the 1 indicates treatment is present.
+
+## Explain the notation $Y_1(1)$.  
+
+**Answer:** This notation indicates that Y is the outcome variable and subscripted 1 represents it is the first observation and the 1 in the parentheses indicates treatment is present.
+
+## Explain the notation $E[Y_i(1)|d_i=0]$.  
+
+**Answer:** The E is for expected value, and in this case specifically, it is of the outcome of the ith term if it had treatment but d_i is actually the term that specifies if the ith term got treatment or not and in this case it's 0 indicating that the ith term didn't receive treatment.
+
+## Explain the difference between the notation $E[Y_i(1)]$ and $E[Y_i(1)|d_i=1]$  
+
+**Answer:** For $E[Y_i(1)]$, it means the average expected outcome of the treatment if the entire population received treatment. However, for $E[Y_i(1)|d_i=1]$, it means the average expected outcome of only the group that was actually treated.

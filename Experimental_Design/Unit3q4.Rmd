@@ -1,0 +1,152 @@
+# A Final Practice Problem 
+
+```{problem_description}
+Now for a fictional scenario. An emergency two-week randomized controlled trial of the experimental drug ZMapp is conducted to treat Ebola. (The control represents the usual standard of care for patients identified with Ebola, while the treatment is the usual standard of care plus the drug.) 
+
+Here are the (fake) data. 
+```
+
+```{r read data}
+d <- fread(input="../data/ebola_rct2.csv")
+```
+
+```{problem_description}
+You are asked to analyze it. Each patient has their temperature and whether they are dehydrated recorded on day 0 of the experiment, then ZMapp is administered to patients in the treatment group on day 1. Dehydration and temperature is again recorded on day 14.
+```
+
+## Simple treatment effect of Zmapp
+Without using any covariates, answer this question with regression: What is the estimated effect of ZMapp (with standard error in parentheses) on whether someone was dehydrated on day 14? What is the p-value associated with this estimate?
+
+```{r dehydration model, include=TRUE}
+zmapp_1 <- lm(dehydrated_day14 ~ treat_zmapp, data = d)
+
+#robust variance-covariance matrix (HC1)
+zmapp_1_HC1 <- sandwich::vcovHC(zmapp_1, type = "HC1")
+
+#treatment estimate and robust standard error
+zmapp_1_coef <- coef(zmapp_1)["treat_zmapp"]
+zmapp_1_se   <- sqrt(zmapp_1_HC1["treat_zmapp", "treat_zmapp"])
+
+#robust t-statistic and p-value
+zmapp_1_t <- zmapp_1_coef / zmapp_1_se
+zmapp_1_p <- 2 * (1 - pnorm(abs(zmapp_1_t)))
+
+```
+
+**Answer:** The estimated effect of Zmapp on whether someone was dehydrated on day 14 is `r zmapp_1_coef` (`r zmapp_1_se`) and the p-value associated with this estimate is `r zmapp_1_p`.
+
+## Add baseline covariates
+Add covariates for dehydration on day 0 and patient temperature on day 0 to the regression from part (a) and report the ATE (with standard error). Also report the p-value.
+
+```{r add pre-treatment measures, include=TRUE}
+#Add dehydration and patient temperature on day 0
+zmapp_2 <- lm(dehydrated_day14 ~ treat_zmapp + dehydrated_day0 + temperature_day0, data = d)
+
+#robust variance-covariance matrix (HC1)
+zmapp_2_HC1 <- sandwich::vcovHC(zmapp_2, type = "HC1")
+
+#treatment estimate and robust standard error
+zmapp_2_coef <- coef(zmapp_2)["treat_zmapp"]
+zmapp_2_se   <- sqrt(zmapp_2_HC1["treat_zmapp", "treat_zmapp"])
+
+#robust t-statistic and p-value
+zmapp_2_t <- zmapp_2_coef / zmapp_2_se
+zmapp_2_p <- 2 * (1 - pnorm(abs(zmapp_2_t)))
+```
+
+**Answer:** The average treatment effect of Zmapp on whether someone was dehydrated on day 14, after controlling for dehydration and patient temperature on day 0, is `r zmapp_2_coef` (`r zmapp_2_se`) and the p-value associated with this estimate is `r zmapp_2_p`.
+
+## Interpret estimates 
+Do you prefer the estimate of the ATE reported in the chunk called `dehydration model` or `add pre-treatment measures`? Why? Report the results of the F-test that you used to form this opinion. 
+
+```{r test pre-treatment variable inclusion, include=TRUE}
+zmapp_test_object <- waldtest(zmapp_1, zmapp_2, 
+                              vcov = sandwich::vcovHC(zmapp_2, type = "HC1"))
+zmapp_test_p_val <- zmapp_test_object$`Pr(>F)`[2]
+print(zmapp_test_object)
+```
+
+**Answer:** The `add pre-treatment measures` estimate of the ATE is preferred while the degrees of freedom decrease when adding the pre-treatment controls as covariates, the tradeoff is worthwhile as the wald test had a p-value of `r zmapp_test_p_val` so at the standard 0.05 alpha level, the null hypothesis that the dehydration and temperature controls at day 0 don't provide any helpful information for predicting dehydration at day 14 is rejected. This indicates that there is evidence that these covariates are useful to have in predicting dehydration at day 14.
+
+## Add day fourteen temperature 
+The regression from part `add pre-treatment measures` suggests that temperature is highly predictive of dehydration. Add, temperature on day 14 as a covariate and report the ATE, the standard error, and the p-value.
+
+```{r add day 14 temperature, include=TRUE}
+#Add temperature on day 14
+zmapp_3 <- lm(dehydrated_day14 ~ treat_zmapp + dehydrated_day0 + temperature_day0 + temperature_day14, data = d)
+
+#robust variance-covariance matrix (HC1)
+zmap_3_HC1 <- sandwich::vcovHC(zmapp_3, type = "HC1")
+
+#treatment estimate and its robust standard error
+zmapp_3_coef <- coef(zmapp_3)["treat_zmapp"]
+zmapp_3_se   <- sqrt(zmap_3_HC1["treat_zmapp", "treat_zmapp"])
+
+#robust t-statistic and p-value
+zmapp_3_t <- zmapp_3_coef / zmapp_3_se
+zmapp_3_p <- 2 * (1 - pnorm(abs(zmapp_3_t)))
+
+```
+
+**Answer:** The average treatment effect of Zmapp on whether someone was dehydrated on day 14, after controlling for dehydration and patient temperature on day 0 and adding temperature on day 14, is `r zmapp_3_coef` (`r zmapp_3_se`) and the p-value associated with this estimate is `r zmapp_3_p`.
+
+## Interpret estimates
+Do you prefer the estimate of the ATE reported in part `add pre-treatment measures` or `add day 14 temperature`? What is this preference based on? 
+
+**Answer:** The estimate of the ATE reported in `add pre-treatment measures` is preferred as the p-value for the `add day 14 temperature` model is `r zmapp_3_p` which is greater than the standard alpha level of 0.05 so we fail to reject the null hypothesis that the treatment effect is 0. This indicates that the treatment's effect may not be useful. However, this may be an incorrect conclusion because including day 14 temperature is a bad control as the temperature could be changed by the treatment medication and so by adding day 14 temperature as a covariate, it could absorb the treatment effect of the medication making the average treatment effect reported in this model inaccurate.
+
+## Look at temperature
+Now let's switch from the outcome of dehydration to the outcome of temperature, and use the same regression covariates as in the chunk titled `add pre-treatment measures`. Test the hypothesis that ZMapp is especially likely to reduce mens' temperatures, as compared to womens', and describe how you did so. What do the results suggest?
+
+```{r heterogeneous treatment effects, include=TRUE}
+#Switch outcome to temperature and include gender
+zmapp_4 <- lm(temperature_day14 ~ treat_zmapp * male + dehydrated_day0 + temperature_day0, data = d)
+
+#coefficients
+zmapp_4_estimates <- coef(zmapp_4)
+
+#robust standard errors (HC1)
+zmapp_4_HC1 <- sqrt(diag(sandwich::vcovHC(zmapp_4, type = "HC1")))
+
+
+#p-value
+zmapp_4_coef <- zmapp_4_estimates["treat_zmapp:male"]
+zmapp_4_se   <- zmapp_4_HC1["treat_zmapp:male"]
+zmapp_4_p    <- 2 * (1 - pnorm(abs(zmapp_4_coef / zmapp_4_se)))
+
+```
+
+**Answer:** To test the hypothesis, the interaction variable treat_zmapp * male was added to the model with baseline controls and the outcome was switched to temperature_day14. The interaction variable expands to treat_zmapp + male + treat_zmapp:male so treat_zmapp accounts for the treatment's effect on women's temperatures while treat_zmapp:male isolates the differential effect—meaning exactly how much stronger/weaker the drug's effect is for men compared to women. The resulting p-value is `r zmapp_4_p` which is likely due to a rounding effect since the calculation of the p-value is extremely small so we reject the null hypothesis that the interaction effect is 0 and that the treatment has the same effect for both men and women. This indicates that the treatment is likely to reduce men's temperatures as compared to women's as the coefficient is `r zmapp_4_coef`.
+
+## Compare health outcomes
+Which group -- those that are coded as `male == 0` or `male == 1` have better health outcomes (temperature) in control? What about in treatment? How does this help to contextualize whatever heterogeneous treatment effect you might have estimated? 
+
+```{r context for hte, include=TRUE}
+d[, .(mean_temp = mean(temperature_day14)), by = .(treat_zmapp, male)]
+
+```
+
+**Answer:** In the control group, females have a lower mean temperature compared to males which is closer to the normal body temperature of 98.7 and this is the same for the treatment group as well. This difference helps explain the heterogenous treatment effect that was seen above. On average, males had temperatures higher than the normal body temperature which means it is highly likely that they are suffering from a fever induced by ebola and so the treatment can help reduce the fever as it is Ebola-specific medicine compared to the female group who had a lower temperature which indicates they didn't have a fever caused by Ebola. This can explain the difference in the heterogenous treatment effect observed above.  
+
+## Collaborating with others, Part (1)
+Suppose you speak with a colleague to learn about heterogeneous treatment effects. 
+
+This colleague has access to a non-anonymized version of the same dataset and reports that they looked at heterogeneous effects of the ZMapp treatment by each of 80 different covariates to examine whether each predicted the effectiveness of ZMapp on each of 20 different indicators of health. 
+
+Across these regressions your colleague ran, the treatment's interaction with sex on the outcome of temperature is the only heterogeneous treatment effect that he found to be statistically significant. They reason that this shows the importance of sex for understanding the effectiveness of the drug, because nothing else seemed to indicate why it worked. Bolstering your colleague's confidence, after looking at the data, they also returned to their medical textbooks see the whispers of a theory about why ZMapp interacts with processes only present in men to cure. 
+
+Another doctor, unfamiliar with the data, hears your colleague's theory and finds it plausible. How likely do you think it is ZMapp works especially well for curing Ebola in men, and why? (This question is conceptual can be answered without performing any computation.)
+
+**Answer:** It is not likely that ZMapp works especially well for curing Ebola in men, as this result can be caused by the colleague's p-hacking/fishing expedition and how they went back to find evidence that supported this conclusion after seeing the results. 
+For p-hacking/the fishing expedition, the colleague tested 80 different covariates against 20 different indicators of health so in total, 1600 tests were run. By running so many experiments, it is highly likely that at least one outcome will be significant due to chance so it is actually a false-positive and not because of the treatment's effect. As for how the colleague went back to find supporting evidence of this conclusion, this is confirmation bias as they specifically look for supporting evidence but don't pay attention to evidence that would refute this result.
+
+## Collaborating with others, Part (2)
+Suppose that your colleague conducted their research looking at the interaction of 80 covariates with ZMapp, but that you on your own tested this and only this HTE, and discovered a positive result. How, if at all, does your colleague's behavior change the interpretation of your test? Does this seem fair or reasonable?
+
+**Answer:** The colleague's behavior would make the results from my test look less credible as the positive result was only observed in their experiment once so because they came across this result, it suggests that the positive result I observed could also be due to chance alone and that it may be a false-positive. Objectively it is fair and reasonable because if there really was a significant difference in Zmapp's effect on men compared to women, the colleague's results would have shown much more heterogeneous treatment effects that are significant and this could have confirmed the results from my test.
+
+
+## Collaborating with others, Part (3)
+Now, imagine that your colleague had not conducted the 80 different regressions. Instead, they tested this heterogeneous treatment effect, and only this heterogeneous treatment effect, of their own accord. Would you be more or less inclined to believe that the heterogeneous treatment effect really exists? Why? Is there a general principle that is guiding your reasoning?
+
+**Answer:** In this scenario, I would be more inclined to believe that the heterogeneous treatment effect really exists as there is no longer a situation with p-hacking/fishing expedition so it is less likely that this result is due to chance and that it is a false-positive. Additionally, they are not specifically looking for other results to confirm this result so there is no longer a confirmation bias. The consequences of p-hacking/going on a fishing expedition is the general principle that guided my reasoning for this as it notes that the more tests that are conducted, the higher the chance of encountering a false-positive.

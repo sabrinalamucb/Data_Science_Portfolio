@@ -1,0 +1,38 @@
+# Moral Panic 
+
+```{problem_description}
+Suppose that a teacher notices that their high school students who listen to death metal music at least once per week are more likely to perform badly on their coursework. :metal: ([Here](https://youtu.be/nO6g4k7yYhM) is a link to a song by [Posessed](https://en.wikipedia.org/wiki/Possessed_(band)), an East Bay band that is recognized as the pioneering band of death metal.)
+  
+The teacher asks around within their social network, and many of their peers all share the same observation: students who listen to death metal are all doing worse in their coursework. This includes teachers at different schools in different states and countries, and also teachers whose students are of different ages. 
+
+As a consequence, the teacher writes an opinion piece in which she recommends parents to keep their kids away from "dangerous, satanic music". 
+```
+
+## Counterexamples Create Confounders 
+
+One way to assess whether this causal effect is plausible is to try to produce examples where some unmeasured confounder is the *actual* causal effect that is generating the observed correlation within the data. Please list, and explain, three possible confounders. 
+
+1. Sleep
+Students could be staying up late and listening to death metal music to keep them awake and when students don't get enough sleep, cognitive functions are impacted like not being able to focus or retain information and this can negatively impact how they do in their coursework.
+
+2. Class attendance
+Students could skip class to go to death metal concerts or hang out with their friends who also listen to death metal and when students don't attend class, they generally don't learn the material and so they would do worse on the coursework.
+
+3. Household income
+Wealthier students tend to have parents who can help them with their homework while poorer students may not have this type of support as their parents may be busy working long hours to try to support the household and so they may turn to listening to death metal music to find an outlet and something to relate to.
+
+## Technical Argument
+
+Another way to assess whether this causal effect is plausible is to more carefully assess the potential outcomes. 
+
+- Let the potential outcomes to control, $Y_i(0)$, be each students academic performance when listening to death metal at least one time per week. 
+- Let $Y_i(1)$ be the students academic performance when listening to death metal less than one time per week. 
+
+If you are estimating the causal effect using the two-group, average treatment effect estimator $\widehat{ATE}$, then why is it necessary that  $E[Y_i(0)|D_i=0] = E[Y_i(0)|D_i=1]$? What does this series of expectations mean? 
+
+$E[Y_i(0)|D_i=0]$ is the expected outcome, their performance in their coursework, of listening to death metal music on students listen to death metal at least once per week. $E[Y_i(0)|D_i=1]$ is the expected outcome, their performance in their coursework, of listening to death metal music on students who listen to death metal less than once per week. It is necessary that the two outcomes are equal because this means that the expected outcome of listening to death metal is the same on everyone and that it is actually the death metal music that is leading to this outcome, not any other confounders.
+
+## Can you believe it?
+Match this more technical statement that you have made, with at least one of the "confounders" arguments that you made. These should be compatible, because they are communicating the same fundamental concept in slightly different ways. 
+
+**Answer:** If there were confounders affecting the outcome of the treatment, $E[Y_i(0)|D_i=0] \neq E[Y_i(0)|D_i=1]$. For instance, if wealth were confounder, the expected outcomes for both groups would not be equal as only whether or not the participant listens to death metal at least once per week is tested, not wealth levels and because it isn't accounted for, there is no randomization to mitigate it confounding the outcome, meaning the expected outcome under the death metal condition for those listening to it at least once a week and those who don't would be different at baseline.

@@ -1,0 +1,35 @@
+# Multifactor Experiments 
+
+```{problem_description}
+Continue to use the same experiment setup from problem 1.  Now think about multifactor experiments. 
+```
+
+## Experiment design? 
+What is the full experimental design for this experiment?  Tell us the dimensions, such as 2x2x3. The full results appear in Panel 4B. We'll note that the dimensions of an experiment are defined in terms of the *treatments that the experiment assigns*, not in terms of other features about the data.  
+
+**Answer:** There are two interventions with three variations in each treatment. The first intervention is recycling bin where the recycling bin either had an informative sticker, no sticker, or there was no recycling bin. The second intervention is SMS reminder where participants with cell phones were sent a personalizes SMS, generic SMS, or no SMS. The dimensions od the experimental design is a 3x3 design. 
+
+## Baseline for interpretation
+In the results of Table 4B, describe the baseline category. That is, in English, how would you describe the attributes of the group of people for whom all dummy variables are equal to zero?  
+
+**Answer:** From Table 4B, the baseline category is a household who didn't receive a recycling bin or a SMS as they don't have a phone.
+
+## Bin without sticker effect
+In column (1) of Table 4B, interpret the magnitude of the coefficient on "bin without sticker."  What does it mean?  
+
+**Answer:** For households who received a bin without a sticker, with a coefficient of 0.035, they turned in bags 3.5 percentage points more during their weekly visits.
+
+## With or without a sticker? 
+In column (1) of Table 4B, which seems to have a stronger treatment effect, the recycling bin with message sticker, or the recycling bin without sticker?  How large is the magnitude of the estimated difference?  
+
+**Answer:** The recycling bin with a message sticker seems to have a stronger treatment effect compared to one without a sticker. The difference is 0.020 (0.055-0.035 = 0.020) or 2 percentage points.
+
+## Statistical significantly different with or without a sticker? 
+Is this difference you just described statistically significant?  Explain which piece of information in the table allows you to answer this question.  
+
+**Answer:** The difference is not statistically significant as the F-test's p-value can help answer this question and in this case, the p-value is 0.31 and with a standard alpha level at 0.05, this p-value is greater than 0.05 so it is not statistically significant.
+
+## Fully saturated?
+Notice that Table 4C is described as results from "fully saturated" models.  What does this mean? What does David Reiley propose this definition means to him in the async lecture? What do the authors seem to think it means to them? Looking at the list of variables in the table, explain in what sense the model is "saturated."  
+
+**Answer:** A fully saturated model generally means that the model has a dummy variable for every combination of categories among the explanatory variables. As for David Reiley's definition, he proposes that a fully saturated model accounts for every possible interaction between all treatment assignments and all baseline demographic categories. For the authors, it seems that they interpreted fully saturated as saturating the experimental treatment space as they created a dummy variable for every possible unique combination of the assigned treatment variations. However, they do not interact these treatment variables with their baseline control variables. They treat the baseline traits linearly rather than fully saturating across the demographic dimensions. The model is saturated as it has exhausted all of the treatment variables and no additional interaction terms can be added.

@@ -1,0 +1,36 @@
+# Randomization and Experiments 
+
+The following questions can be a little bit challenging. This is because the argument that you are being asked to make is based on the rote application of a definition. To begin with, it is useful for you to define what you mean when you write about either *an experiment* or *an observational study*. Then, with these definitions on hand, use the definitions to answer the following questions. 
+
+## Define your terms 
+
+- **An experiment is:** a study where the researcher decides whether a subject receives treatment or not through randomization in order to see the outcome of the treatment on the subject.
+
+- **An experiment provides the following statistical guarantees:** an unbiased estimator
+
+- **An observational study is:** a study where the researcher doesn't decide whether a subject receives treatment. Instead some external force or a subject's personal choice decides on receiving the treatment or not and the researcher only observes the outcome
+
+- **An observational study provides the following statistical guarantees:** none, it doesn't provide any statistical guarantees because there is no randomization so it can't guarantee unbiasedness in the estimator meaning the estimator could be biased in observational studies.
+
+## Does a random, iid sample produce an unbiased treatment effect estimate?
+Suppose that a researcher takes a random sample of elementary school children and compares the average grades of those who were previously enrolled in an early childhood education program with the average grades of those who were not enrolled in such a program. 
+
+Is this an experiment, an observational study, or something in between? Will this procedure produce an unbiased estimator of the causal effect of early childhood education? Why or why not? 
+  
+**Answer:** This is an observational study because the researcher doesn't control whether or not the children are enrolled in the program. The researcher simply observes the grades of those who enrolled and those who didn't. This procedure will not produce an unbiased estimator as it is an observational study so there is no randomization and no way to guarantee unbiasedness in the estimator.
+
+## What if an official agency produces the idd sample? 
+Suppose that a researcher works together with a local school district that provides early childhood education and offers free programs to certain children. However, which children receive this offer is not randomly selected by the researcher but rather chosen by the local government. The government uses needs based assessment to provide this education to students it deems need it the most. 
+
+Suppose that a researcher takes a random sample of these elementary school children that were offered early childhood education by the government and compares the average grades of those who were enrolled in the program with the average grades of those who were not enrolled in the program. 
+
+Is this an experiment, an observational study, or something in between? Will this procedure produce an unbiased estimator of the causal effect of early childhood education? Why or why not? 
+
+**Answer:** It is still an observational study as an external force, in this case the local government, decides whether or not the children got to enroll in the program. This procedure doesn't produce an unbiased estimator because it doesn't randomize the children who get to enroll in the program so there's no way to guarantee unbiasedness in the estimator.
+
+## What if someone else randomly assigns 
+Suppose that a researcher works together with a local school district that provides early childhood education and offers free programs to certain children. This time, the school district selects some schools within the district to get extra support for early childhood education. In conversations with the teacher's union, the district is worried about seeming "unfair" in how it allocates these resources, and so decides to award them by a lottery: 20% of the schools in the district will receive the extra support, while the other 80% will not experience any change. 
+
+Is this an experiment, an observational study, or something in between? Will this procedure produce an unbiased estimator of the causal effect of early childhood education? Why or why not? 
+
+**Answer:** It is something in-between as it is the government that selects the schools so it isn't selected by the researcher and may not be completely random but since those selected schools are then randomly chosen through a lottery system, it introduces some level of randomness. Since the government handpicks the schools participating in the lottery, it doesn't produce an unbiased estimator for the entire school district because it isn't completely random so there's no way to guarantee unbiasedness in the estimator. However, because of the lottery system, there is randomness in the schools that were selected by the government and put into the lottery so it does produce an unbiased estimator for the schools the government picked.

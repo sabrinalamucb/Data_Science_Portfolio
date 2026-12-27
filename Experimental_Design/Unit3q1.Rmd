@@ -1,0 +1,73 @@
+# Peruvian Recycling 
+
+```{problem_description}
+Look at the article located here (./readings/recycling_peru.pdf) about encouraging recycling in Peru.  The paper contains two experiments, a "participation study" and a "participation intensity study."  In this problem, we will focus on the latter study, whose results are contained in Table 4 in this problem.  You will need to read the relevant section of the paper (starting on page 20 of the manuscript) in order to understand the experimental design and variables.  (*Note that "indicator variable" is a synonym for "dummy variable," in case you have not seen this language before.*)
+
+
+```
+
+## Recycling bin ATE
+In Column 3 of Table 4A, what is the estimated ATE of providing a recycling bin on the average weight of recyclables turned in per household per week, during the six-week treatment period?  Provide a 95% confidence interval.  Provide a short narrative using inline R code, such as `r inline_reference`.
+
+```{r, include = TRUE}
+# Use this code chunk to show your code work (if needed)
+
+Recycling_bin_confidence_interval_lower = 0.187 - (1.96*0.032)
+Recycling_bin_confidence_interval_upper = 0.187 + (1.96*0.032)
+```  
+
+**Answer:** The estimated ATE of providing a recycling bin on the average weight of recyclables turned in per household per week during the six-week treatment period is 0.187 kg. The 95% confidence interval is `r Recycling_bin_confidence_interval_lower` for the lower bound and `r Recycling_bin_confidence_interval_upper` for the upper bound. We are 95% confident that the true value of the average treatment effect falls between `r Recycling_bin_confidence_interval_lower` and `r Recycling_bin_confidence_interval_upper`. Additionally, since this interval does not contain 0, at the 95% confidence level, providing the recycling bins increases the weight of recyclables turned in per household per week, meaning that there is more recycling when recycling bins are provided.
+
+## SMS ATE
+In Column 3 of Table 4A, what is the estimated ATE of sending a text message reminder on the average weight of recyclables turned in per household per week?  Provide a 95% confidence interval and provide a short narrative using inline R code.    
+
+```{r, include = TRUE}
+Recycling_text_confidence_interval_lower = -0.024 - (1.96*0.039)
+Recycling_text_confidence_interval_upper = -0.024 + (1.96*0.039)
+```  
+
+**Answer:** The estimated ATE of sending a text message reminder on the average weight of recyclables turned in per household per week during the six-week treatment period is -0.024 kg. The 95% confidence interval is `r Recycling_text_confidence_interval_lower` for the lower bound and `r Recycling_text_confidence_interval_upper` for the upper bound. We are 95% confident that the true value of the average treatment effect falls between `r Recycling_text_confidence_interval_lower` and `r Recycling_text_confidence_interval_upper`. Additionally, since this interval contains 0, at the 95% confidence level, sending a text message reminder does not increase the weight of recyclables turned in per household per week, meaning that there no change in the amount of recycling when reminder texts are sent.
+
+## What outcomes does a recycling bin affect? 
+Which outcome measures in Table 4A show statistically significant effects (at the 5% level) of providing a recycling bin? How are you dealing with the issue that there are several different tests that have been run, and that you are reading? How, if at all, do the authors deal with this? 
+
+**Answer:** The outcome measures in Table 4A that show statistically significant effects of providing a recycling bin at the 5% level are Percentage of visits turned in bag, average number of bins turned in per week, average weight of recyclables turned in per week (kg), and average market value of recyclables given per week.
+
+## What outcomes does a SMS affect? 
+Which outcome measures in Table 4A show statistically significant effects (at the 5% level) of sending text messages? Now that you have read across two different treatments, and many outcomes, what, if anything do the p-values mean to you? Does this feel like p-hacking or doing careful investigation? 
+
+**Answer:** There are no outcome measures in Table 4a that show statistically significant effects of sending text messages at the 5% level. The p-values for the outcome measures that provided a recycling bin tended to be statistically significant at the 5% level while the outcome measures of sending text messages had none that were statistically significant. This outcome means that while providing a recycling bin affects the percentage of visits turned in bag, average number of bins turned in per week, average weight of recyclables turned in per week, and average market value of recyclables, sending an SMS has no effect on any of these outcome measures and both have no effect on the average percentage of contamination per week. This does seem like careful investigation and not p-hacking as the authors do report the insignificant results and do not recklessly add more outcome measures to the model to force significance.
+
+## Marginal effects
+Suppose that, during the two weeks before treatment, household A turns in 2kg per week more recyclables than household B does, and suppose that both households are otherwise identical (including being in the same treatment group).  From the model, how much more recycling do we predict household A to have than household B, per week, during the six weeks of treatment?   Provide only a point estimate, as the confidence interval would be a bit complicated.  This question is designed to test your understanding of slope coefficients in regression.  
+
+```{r, include = TRUE}
+recycling_household_a = 2 * 0.281
+```  
+
+**Answer:** From the model, household A is predicted to have `r recycling_household_a` more recycling than household B per week during the 6 weeks of treatment.
+
+## Covariates or confounders?
+Suppose that the variable "percentage of visits turned in bag, baseline" had been left out of the regression reported in Column 1.  What would you expect to happen to the results on providing a recycling bin?  Would you expect an increase or decrease in the estimated ATE?  Would you expect an increase or decrease in the standard error?  Explain your reasoning.  
+
+```{r, include = TRUE}
+# Use this code chunk to show your code work (if needed)
+#NA
+```  
+
+**Answer:** If "percentage of visits turned in bag, baseline" had been left out of the regression reported in Column 1, I would expect the estimated ATE and standard error for providing a recycling bin to stay the same and increase, respectively. For the estimated ATE, I would expect it to stay about the same because the households are randomly assigned to treatment groups so this prevents biased/inflated results of the treatment effect and the treatment and baseline variables aren't correlated so omitting the baseline won't bring in omitted variable bias and the ATE is expected to stay roughly the same. However, the standard error is expected to increase because the baseline accounts for the variation between households and minimizes the standard error so leaving it out would cause the variation to get pooled into the error term and cause it to increase and the standard error would increase as well.
+
+## Bad control or useful subset? 
+In column 1 of Table 4A, would you say the variable "has cell phone" is a bad control?  Explain your reasoning, and engage both with the definition of a bad control, and also the implications of including a bad control in a model.  
+
+**Answer:** It isn't a bad control as a bad control is defined as a variable that is an outcome of the treatment and therefore would absorb the treatment's effect and make the treatment look as though the effect were not as strong, but in this case having a cellphone isn't an outcome of providing or not providing households with recycling bins.
+
+## What happens if you remove "has cell phone"? 
+If we were to remove the "has cell phone" variable from the regression, what would you expect to happen to the coefficient on "Any SMS message"?  Would it go up or down? Explain your reasoning.  
+
+```{r, include = TRUE}
+# Use this code chunk to show your code work (if needed)
+#NA
+```  
+
+**Answer:** The coefficient on "Any SMS message" would be expected to go up as removing it would create omitted variable bias as the "Any SMS message" coefficient is related to having a cell phone as participants can only receive a SMS if they have a cellphone so when it is removed, individuals with and without a cell phone would get pooled together. It was noted that cell phone owners were wealthier and more educated so they tended to recycle more and so when individuals with and without cell phones get pooled together this effect would get extended to the individuals who don't have cell phones and don't recycle as much as individuals with cell phones and the coefficient for "Any SMS message" would go up as it has assumed that everyone is a wealthier individual with a cell phone that recycles more in that group.

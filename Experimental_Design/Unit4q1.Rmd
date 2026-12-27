@@ -1,0 +1,32 @@
+# Consider Designs 
+
+```{problem_description}
+Determine the direction of bias in estimating the ATE for each of the following situations when we randomize at the individual level.  Do we over-estimate, or underestimate? Briefly but clearly explain your reasoning.
+```
+
+## Game night!
+Suppose that you're advertising a board-game or online game to try and increase sales. You decide to individually randomly-assign into treatment and control. After you randomize, you learn that some treatment-group members are friends with control-group members IRL. 
+
+- What is the causal quantity that you would have **liked** to estimate? 
+- What is the causal quantity that you have **in fact** estimated? 
+
+- Is there any relationship between the two? Do you think that what you have estimated will be higher, lower, or about the same effect as the causal quantity that you would have liked to estimate?
+
+**Answer:** 
+The causal quantity we want to estimate is the true effect of the treatment (advertisement) on an individual's purchase of the games, without them affecting the control group members.
+The causal quantity we have actually estimated is the treatment with spillover into the control group.
+The estimate will be lower than the causal quantity that I would've liked to estimate as there is spillover as treatment group member and control group members are friends so they would probably talk to each other about the game and cause the control group, who weren't assigned the advertisement, to know about the game and potentially buy it which would increase the control groups sales and after taking the difference between the control and treatment group, the treatment's effect would probably be less as the control baseline is higher.
+
+## Bonus time!
+As we're writing this question, end-of-year bonuses are being given out in people's companies. (This is not a concept we your instructors have in the program -- each day with your smiling faces is reward enough -- and who needs money anyways?) 
+
+Suppose that you're interested in knowing whether this is a good idea from the point of view of worker productivity and so you agree to randomly assign bonuses to some people. 
+
+- What is the causal quantity that you would have **liked** to estimate?
+- What is the causal quantity that you have **in fact** estimated? 
+- Is there any relationship between the two? Do you think that what you have estimated will be higher, lower, or about the same effect as the causal quantity that you would have liked to estimate?
+
+**Answer:** 
+The causal quantity we want to estimate is the true effect of the treatment, which is receiving end-of-year bonuses, on an individual's productivity, without them affecting the control group members who don't receive bonuses. 
+The causal quantity we have actually estimated is treatment with negative spillover into the control group.
+The estimate will be higher than the causal quantity I would've liked to estimate as the bonuses being randomly given would discourage workers who work hard if they find out that their colleagues who ma ynot work as hard got the bonuses so their productivity could decrease and as they are in the control group, the control baseline is lower, which would make the effect appear higher.

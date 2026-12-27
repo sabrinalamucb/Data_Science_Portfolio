@@ -1,0 +1,148 @@
+# Fun with the placebo
+
+```{problem_description}
+The table below summarizes the data from a political science experiment on voting behavior. Subjects were randomized into three groups: a baseline control group (not contacted by canvassers), a treatment group (canvassers attempted to deliver an encouragement to vote), and a placebo group (canvassers attempted to deliver a message unrelated to voting or politics).
+```
+
+```{r, echo=FALSE}
+library(data.table)
+library(knitr)
+
+summary_table <- data.table(
+  'Assignment' = c('Baseline', 'Treatment', 'Treatment', 'Placebo', 'Placebo'), 
+  'Treated?'   = c('No', 'Yes', 'No', 'Yes', 'No'), 
+  'N'          = c(2463, 512, 1898, 476, 2108), 
+  'Turnout'    = c(.3008, .3890, .3160, .3002, .3145)
+)
+
+kable(summary_table)
+``` 
+
+## Make data
+Construct a data set that would reproduce the table. (Too frequently we receive data that has been summarized up to a level that is not useful for our analysis. Here, we're asking you to "un-summarize" the data to conduct the rest of the analysis for this question.)
+
+```{r construct placebo data, include=TRUE}
+d <- data.table(Assignment = c(
+    rep("Baseline", 2463),
+    rep("Treatment", 512),
+    rep("Treatment", 1898),
+    rep("Placebo", 476),
+    rep("Placebo", 2108)
+  ),
+  Treated = c(
+    rep("No", 2463),
+    rep("Yes", 512),
+    rep("No", 1898),
+    rep("Yes", 476),
+    rep("No", 2108)
+  ),
+  Turnout = c(
+    rep(c(1, 0), c(round(2463 * .3008), 2463 - round(2463 * .3008))),
+    rep(c(1, 0), c(round(512 * .3890), 512 - round(512 * .3890))),
+    rep(c(1, 0), c(round(1898 * .3160), 1898 - round(1898 * .3160))),
+    rep(c(1, 0), c(round(476 * .3002), 476 - round(476 * .3002))),
+    rep(c(1, 0), c(round(2108 * .3145), 2108 - round(2108 * .3145)))
+  )
+)
+```
+
+
+## Estimate the compliance rate using the treatment group
+Estimate the proportion of compliers by using the data on the treatment group.  Provide a short narrative using inline R code, such as `r inline_reference`.  
+
+```{r treatment group compliance rate, include=TRUE}
+compliance_rate_t <- d[Assignment == "Treatment", mean(Treated == "Yes")]
+```
+
+**Answer:** The estimated compliance rate using the treatment group is `r compliance_rate_t`, meaning that approximately `r compliance_rate_t * 100`% of the subjects assigned to the treatment group were successfully contacted by the canvassers. 
+
+## Estimate the compliance rate using the control group
+C. Estimate the proportion of compliers by using the data on the placebo group.  Provide a short narrative using inline R code.
+
+```{r placebo group compliance rate, include=TRUE}
+compliance_rate_p <- d[Assignment == "Placebo", mean(Treated == "Yes")]
+```
+
+**Answer:** The estimated compliance rate using the placebo group is `r compliance_rate_p`, meaning that approximately `r compliance_rate_p * 100`% of the subjects in the placebo group were successfully contacted by the canvassers.
+
+## Compare these compliance rates
+Are the two compliance rates statistically significantly different from each other? Provide *a test* -- this means that you cannot simply "look at" or "eyeball" the coefficients and infer some conclusion -- and a description about why you chose that particular test, and why you chose that particular set of data. 
+
+```{r proportions difference, include=TRUE}
+d_active <- d[Assignment %in% c("Treatment", "Placebo")]
+AT_table <- table(d_active$Assignment, d_active$Treated)
+
+proportions_difference_test <- chisq.test(AT_table)
+print(proportions_difference_test$p.value)
+```
+
+**Answer:** To test if the compliance rates are significantly different from each other, a Chi-squared test was conducted on the treatment and placebo groups, which had a p-value of `r proportions_difference_test$p.value`. Since the p-value is less than the standard alpha level of 0.05, we reject the null hypothesis of equal compliance. The compliance rate in the treatment group is statistically significantly different from the compliance rate in the placebo group. We chose the Chi-squared test, specifically the Chi-squared test of independence because both our treatment assignment and our outcome of interest are categorical and binary variables. This test allows us to evaluate whether the likelihood of successful contact depends on which group the individual was assigned to. We filtered the dataset only to individuals assigned to the treatment and placebo groups and omitted the baseline control group because no contact was attempted for them so including them would skew the test, whereas focusing solely on the two active variations isolates whether the canvassers executed their fieldwork evenly across the groups.
+
+## Evaluate assumptions
+What critical assumption does this comparison of the two groups' compliance rates test? Given what you learn from the test, how do you suggest moving forward with the analysis for this problem? 
+
+**Answer:** The critical assumption that this comparison of the two groups' compliance rates tests is the randomization of the assignment of the type of compliance across the active variations of the experiment.
+However, because the Chi-squared test rejected the null hypothesis, it indicates that this assumption has been violated and that the treatment had a significantly higher contact rate than the placebo. 
+A possible solution is not to use the placebo group as a direct proxy for the treatment group's compliers and instead, treat the Treatment vs. Baseline as one independent trial, and Placebo vs. Baseline as a separate independent trial. From these principles, we would calculate the CACE for the treatment group as well as for the placebo. This approach would preserve the random assignment of the original groups and accounts for the different compliance baselines independently, rather than assuming the two groups are perfectly interchangeable.
+
+## Compliers average treatement effect... of the placebo?
+Estimate the CACE of receiving the placebo. Is the estimate consistent with the assumption that the placebo has no effect on turnout?
+
+```{r cace of placebo, include=TRUE}
+
+placebo_results <- d[Assignment == "Placebo", mean(Turnout)]
+baseline_results <- d[Assignment == "Baseline", mean(Turnout)]
+
+itt_placebo <- placebo_results - baseline_results
+
+cace_estimate <- itt_placebo/compliance_rate_p
+```
+
+**Answer:** The estimated CACE of receiving the placebo is `r cace_estimate`, which means that receiving a non-political message appears to increase voter turnout by approximately `r cace_estimate * 100` percentage points among compliers. 
+This estimate is not consistent with the assumption that a placebo has no effect on voter turnout. Since the result is a positive CACE, it suggests that having a canvasser knock on a door and chat with a resident, even about a completely non-political topic, boosts turnout even by a small amount. However, given that this estimation relies on comparing the Placebo group back to the Baseline group, the results could potentially be driven by random sampling noise so it would be crucial to test this theory before making any solid conclusions.
+
+## Diference in means estimator
+Using a difference in means (i.e. not a linear model), compute the ITT using the appropriate groups' data. Then, divide this ITT by the appropriate compliance rate to produce an estiamte the CACE.  Provide a short narrative using inline R code.    
+
+```{r cace through means, include=TRUE}
+treatment_results <- d[Assignment == "Treatment", mean(Turnout)]
+
+itt        <- treatment_results - placebo_results
+cace_means <- itt/compliance_rate_t 
+```
+
+**Answer:** By comparing the active groups directly, the ITT effect of the voting encouragement campaign relative to the placebo is `r itt`. When scaled by the treatment group's compliance rate of `r compliance_rate_t`, the estimated CACE is `r cace_means`. This indicates that among individuals who actually answer the door for canvassers, receiving the voting mobilization message instead of a neutral placebo message increases voter turnout by approximately `r cace_means * 100` percentage points.
+
+## Linear model estimator
+Use two separate linear models to estimate the CACE of receiving the treatment by first estimating the ITT and then dividing by $ITT_{D}$. Use the `coef()` extractor and in line code evaluation to write a descriptive statement about what you learn after your code. 
+
+```{r itt / d, include=TRUE}
+itt_model   <- lm(Turnout ~ I(Assignment == "Treatment"), data = d_active)
+itt_d_model <- lm(I(Treated == "Yes") ~ I(Assignment == "Treatment"), data = d_active)
+
+coef_itt   <- coef(itt_model)["I(Assignment == \"Treatment\")TRUE"]
+coef_itt_d <- coef(itt_d_model)["I(Assignment == \"Treatment\")TRUE"]
+
+cace_lm <- coef_itt / coef_itt_d
+```
+
+**Answer:** Using linear models on the active experimental variations, the estimated ITT effect on voter turnout is `coef_itt`, and the difference in compliance rates between the groups is `r coef_itt_d`. Dividing these two values produces a CACE of `r cace_lm`. This indicates that after accounting for the fact that the treatment affected the compliance behavior of the participants, receiving the treatment rather than the placebo causes an estimated `r cace_lm * 100` percentage point increase in voter turnout among the compliers.
+
+## Data subset estimator
+When a design uses a placebo group, one additional way to estimate the CACE is possible -- subset to include only compliers in the treatment and placebo groups, and then estimate a linear model. Produce that estimate here. Provide a short narrative using inline R code.  
+
+```{r cace subset, include=TRUE} 
+d_compliers <- d[Assignment %in% c("Treatment", "Placebo") & Treated == "Yes"]
+
+cace_subset_model <- lm(Turnout ~ I(Assignment == "Treatment"), data = d_compliers)
+
+cace_subset_estimate <- coef(cace_subset_model)["I(Assignment == \"Treatment\")TRUE"]
+```
+
+**Answer:** By filtering the data to look only at individuals who complied with their assignment, the direct linear model yields an estimated CACE of `r cace_subset_estimate`. This indicates that among people who successfully made contact with canvassers, receiving the treatment instead of the placebo increased voter turnout by `r cace_subset_estimate * 100` percentage points. 
+
+## Evaluate estimators
+In large samples (i.e. "in expectation") when the design is carried out correctly, we have the expectation that the results from 7, 8, and 9 should be the same. Are they? If so, does this give you confidence that these methods are working well. If not, what explains why these estimators are producing different estimates? 
+
+**Answer:** No, the results from 7, 8, and 9 are not the same. While they would be the same when the design is carried out correctly in large samples, the calculations from 7 was `r cace_means`, while for 8 it was higher at `r cace_lm`, and for 9 it was `r cace_subset_estimate`. The difference among these estimators is due to the violation of the random assignment of compliance type that was seen in the Chi-squared test. For these three methods to produce the same results in large samples, the design must be carried out correctly, meaning the compliance rate must be independent of the treatment assignment. This indicates that the canvassers differ their contact success rates based on the script they are holding which could account for the difference in compliance and consequently the difference in results.
+

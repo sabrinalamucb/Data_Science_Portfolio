@@ -1,0 +1,185 @@
+# Visual Acuity 
+
+```{problem_description}
+Suppose we are interested in the hypothesis that children playing outside leads them to have better eyesight.
+
+As a measure of eyesight, suppose that we will use the measure called "visual acuity", which is the decimal version of the fraction given as output in standard eye exams. As an example: someone with 20/20 vision has acuity 1.0, while someone with 20/40 vision has acuity 0.5. It is possible to have a visual acuity measure that is greater than 1.0 if someone has better than "normal" vision. 
+
+As a measure of "plays outside", suppose that we say the the child plays outside if their total number of hours outside is more than 10. If their total number of hours outside is fewer than 10, we say the child plays inside. 
+
+Consider the following population of ten children whose visual acuity we can measure. 
+```
+
+```{r make visual acuity data}
+library(data.table)
+d <- data.table(
+  child = 1:10, 
+  y_0 = c(1.2, 0.1, 0.5, 0.8, 1.5, 2.0, 1.3, 0.7, 1.1, 1.4), 
+  y_1 = c(1.2, 0.7, 0.5, 0.8, 0.6, 2.0, 1.3, 0.7, 1.1, 1.4)
+)
+```
+
+```{problem_description}
+In this table: 
+
+- `y_1` means the measured *visual acuity* if the child were to play outside at least 10 hours per week from ages 3 to 6  
+- `y_0` means the measured *visual acuity* if the child were to play outside fewer than 10 hours per week from age 3 to age 6; 
+- Both of these potential outcomes *at the child level* would be measured at the same time, when the child is 6. 
+```
+
+## Treatment effect
+Compute the individual treatment effect for each of the ten children.  
+
+```{r, include = TRUE}
+# Use this code chunk to show your code work
+# But, also be sure to include a statement of this work (through an inline code chunk, ideally) in the answer below so that we can see it. 
+
+d[, tau:= y_1 - y_0]
+
+```  
+
+**Answer:** To compute the individual treatment effect, I subtracted y0 from y1 as this is the formula to get tau aka the individual treatment effect. Child 1, 3, 4, 6, 7, 8, 9, and 10 have a treatment effect of 0 while child 2 has a treatment effect of 0.5 and child 5 has a treatment effect of -0.5.
+
+## Story time
+Tell a "story" that could explain this distribution of treatment effects. In particular, discuss what might cause some children to have different treatment effects than others. Many stories are possible; some might be fantastic, and others might be pedestrian. Our goal with this question is to practice reasoning about possible counfounds in the absence of experimentation. 
+
+**Answer:** Some causes that may lead some children to have different treatment effects than others include the genetic factor, diet, and different screen times. 
+
+For genetics, eyesight is a hereditary trait and so if an individual has bad eyesight or ophthalmic diseases, they could end up passing this to their offspring and the child would have bad eyesight. The same could be said inversely so if an individual has good eyesight, they can pass this to their offspring as well and the child would have good eyesight. This could be the case for child 1, 3, 4, 6, 7, 8, 9, and 10 as the treatment effect is 0 so even if they play indoors, and don't get exposed to sunlight, their genetics already provide them with good eyesight so the treatment doesn't matter.
+
+For diet, vitamin A is known to be good for the eyes as it helps with light processing and keeps the eyes lubricated. Without vitamin A in the diet, the eyes would not process light optimally which could lead to bad eyesight. For example for child 2, suppose child 2 has a diet that lacks vitamin A. This leads the child's eye to not process light as well especially indoors but when child 2 is playing outdoors, it is brighter outside than inside and so child's 2 vision is better when playing outside than inside.
+
+For screen times, less screen time is better for the eyes as there is less strain so if an individual watches tv, looks at their phone or computer screens less, then it would lead to less visual strain and their eyesight would not be as bad as if they had more visual strain. This could explain child 2's good eyesight and child 5's poor eyesight as child 2 could actually be playing outside the entire time and not looking at a screen at all while child 5 is still outside but is actually looking at a screen for a majority of the time outside so child 5 has more eyestrain and poor eyesight while child 2 has less eyestrain and good eyesight.
+
+## True ATE
+For this population, what is the true average of the treatment effects for playing outside? Notice that since you have the science table with both potential outcomes for each unit, it is possible to calculate this average of the treatment effects. Store your answer in an object called `true_ate`. 
+
+```{r, include = TRUE}
+# Use this code chunk to show your code work
+true_ate <- mean(d$tau)
+print(true_ate)
+
+```
+
+**Answer:** After taking the average, the true average of the treatment effects for playing outside is -0.03.
+
+## How many splits are possible? 
+How many different ways can the children be split into two groups? Store this value in the object called `number_of_splits`. 
+
+Since the goal is to produce an estimate of differences between groups, place these additional constraints on the splitting process: 
+
+1. Require at least one person is always in each group; but, 
+2. The groups do not need to be the same size. 
+
+```{r, include = TRUE}
+# Use this code chunk to show your code work
+
+number_of_splits <- (2^length(d$child)) - 2
+print(number_of_splits)
+```
+
+**Answer:** Since there are 10 children and each child can either be put in the treatment or control group, the split is calculated by taking 2 (treatment or control option) and putting it to the power of 10 (number of children) and the result is 1024 but because the requirement is at least one person in each group 2 is subtracted as there are two cases where the treatment/control group has no one in the group. As a result, 1022 as the final answer. 
+
+## Even-Odd split
+Suppose we are able to do an experiment in which we can control the amount of time these children play outside for three years. Further, suppose that we happen to randomly assign the odd-numbered children to treatment and the even-numbered children to control. If you use a difference in means estimator, what is the estimate of the ATE you generate under this assignment? 
+
+```{r, include = TRUE}
+# Use this code chunk to show your code work
+d[, treatment := ifelse(child %% 2 != 0, 1, 0)]
+
+d[, y_odd := ifelse(treatment == 1, y_1, y_0)]
+
+even_odd_estimate <- mean(d[treatment == 1, y_odd]) - mean(d[treatment == 0, y_odd])
+print(even_odd_estimate)
+```
+
+**Answer:** I created a new column in the data table called treatment and coded the odd numbers as 1 to assign them as the treatment group and even numbers as 0 to assign them as the control. Then I created another column y_odd to store the effect of the treatments they received with treated groups using the y_1 value and control groups using their y_0 value then took the average of each group and subtracted the average of the untreated group from the treated group which gave a value of -0.06.
+
+## Biased or Unbiased?
+How different is the estimate generated from the even-odd estimator (`even_odd_estimate`) from the true average of treatment effects (`true_ate`)? 
+
+In your own words, why is there a difference? Does this mean that the difference in means estimator is a biased estimator? 
+
+```{r, include = TRUE}
+# Use this code chunk to show your code work
+difference <- even_odd_estimate - true_ate
+print(difference)
+```
+
+**Answer:** There is a difference of -0.03 between the even-odd estimator and the true average of treatment effects. This difference is due to a small sample size. The sample size is 10 and split by the child's number being odd or even so any extreme in the dataset cannot be balanced out since the sample is too small and so this would cause the even-odd estimator and true average of treatment effects to be unequal. Even though there was a difference between the even-odd estimator and the true average of treatment effects in this particular instance, it doesn't mean that the difference in means estimator is a biased estimator because if this was repeated with all the possible random splits, the average of all the estimates would be equal to the true average. 
+
+## Thinking about your assignment strategy
+There a lot of ways to split the children into groups! (Specifically, in a previous question you calculated that there are `r number_of_splits`.) 
+
+Suppose that you are considering two possible ways to create these groups:  
+
+1. A treatment assignment where one and only one of the kids is randomly assigned to treatment; or 
+2. A treatment assignment where exactly half of the kids are assigned to treatment. 
+
+After producing the groups, you will use a difference in means estimator, $\widehat{ATE}$. 
+
+*Provide a rationale for why you might prefer one assignment strategy over another.*
+
+Note that $\widehat{ATE}$ is an estimator. In DATASCI 203 you learned that there are three properties of estimators that we care about: consistency, unbiasedness, and efficiency. Because you have a finite sample (in this case 10 kids), consistency is not a consideration, but consider both unbiasedness and efficiency.
+
+**Answer:** Both methods are unbiased as they are randomly assigning the kids but assignment strategy 2 is preferred as it has a larger sample of kids in the treatment group and the control and treatment group would be balanced unlike in strategy 1 where the treatment would be tested on one kid and the nine others would be in the control as the only data point for the treatment group is from that one kid and the variance would be huge. Additionally, if the kid is an outlier, the estimate would be extremely inaccurate and so that strategy is inefficient. With its larger and more even sample, strategy 2 would have a lower variance and it would be more accurate and efficient than strategy 1.
+
+## Compute the MSE of these two designs
+You have the entire population of kids, their entire scheduled of potential outcomes, and two proposed sampling procedures. This means that you have enough information to conduct a simulation study! 
+
+First, calculate all of the possible treatment effects that you might observe under each design. Second, compute the mean-squared error of each design's vector of treatment effects. 
+
+Does the design that places a single kid in treatment or the design that places 50% of the kids in treatment produce a lower MSE? 
+
+```{r, include = TRUE}
+# Use this code chunk to show your code work
+# hint: `combn` function might help you with your subsetting, but you can also do this by hand.
+#1
+#Strategy 1
+split1 <- combn(10, 1)
+estimate1 <- apply(split1, 2, function(treatmentid) {
+  mean(d$y_1[treatmentid]) - mean(d$y_0[treatmentid])
+})
+#Strategy 2
+split2 <- combn(10, 5)
+estimate2 <- apply(split2, 2, function(treatmentid) {
+  mean(d$y_1[treatmentid]) - mean(d$y_0[-treatmentid])
+})
+
+#2
+#Strategy 1
+mse1 <- mean((estimate1 - true_ate)^2)
+print(mse1)
+#Strategy 2
+mse2 <- mean((estimate2 - true_ate)^2)
+print(mse2)
+
+```
+
+**Answer:** Strategy 2 which places 50% of the kids in treatment produces a lower MSE which is expected as logically it is the more efficient strategy of the two.
+
+## Observational study 
+Suppose that we decide it is too hard to control the behavior of the children, so we do an observational study instead. Children 1-5 choose to play an average of more than 10 hours per week from age 3 to age 6, while Children 6-10 play less than 10 hours per week. Compute the difference in means from the resulting observational data.  
+
+```{r, include = TRUE}
+# Use this code chunk to show your code work
+
+d[, y_obs := ifelse(child %in% 1:5, y_1, y_0)]
+
+obs_estimate <- mean(d[child %in% 1:5, y_obs]) - mean(d[child %in% 6:10, y_obs])
+print(obs_estimate)
+
+```
+
+**Answer:** The difference in means from the observation data is -0.54.
+
+## Observational ATE 
+Compare your answer in `Observational study` to the true ATE. In your own words what causes the difference? Does this mean that the estimator is a biased or an unbiased estimator? 
+
+```{r, include = TRUE}
+# Use this code chunk to show your code work (if needed)
+differenceobs <- obs_estimate - true_ate
+print(differenceobs)
+```
+
+**Answer:** The difference between the true ate and the estimate of the observational study is -0.51 so there is a big difference between the two. This difference is because it is an observational study and so the children are not randomly split and it just so happens that the children in the control have a higher visual acuity score in general than the children in the treatment causing this big difference in the estimates. As such, the estimator is biased.

@@ -1,0 +1,224 @@
+# Now! Do it with data 
+```{problem_description}
+Download the data set for the recycling study in the previous problem, obtained from the authors. We will be focusing on the outcome variable Y="number of bins turned in per week" (avg_bins_treat).
+```
+
+```{r, include=FALSE}
+d <- foreign::read.dta("../data/karlan_data_subset_for_class.dta")
+d <- data.table(d)
+head(d)
+
+## Do some quick exploratory data analysis with this data. 
+## There are some values in this data that seem a bit strange. 
+
+## Determine what these are. 
+## Don't make an assessment about keeping, changing, or 
+## dropping just yet, but at any point that your analysis touches 
+## these variables, you'll have to determine what is appropriate 
+## given the analysis you are conducting. 
+
+
+```
+
+```{r}
+d[1:5,]
+```
+
+```{r}
+summary(d)
+```
+
+```{r}
+sum(is.na.data.frame(d))
+```
+
+
+```{r}
+d[!complete.cases(d), ]
+```
+
+## Treatment only model
+A. For simplicity, let's start by measuring the effect of providing a recycling bin, ignoring the SMS message treatment (and ignoring whether there was a sticker on the bin or not).  Run a regression of Y on only the bin treatment dummy, so you estimate a simple difference in means.  Provide a 95% confidence interval for the treatment effect, using **of course** robust standard errors (use these throughout) and provide a brief narrative using R inline statements. 
+
+```{r estimate basic model, include=TRUE}
+#Fitting the basic model
+mod_basic <- lm(avg_bins_treat ~ bin, data = d)
+
+# Computing the HC1 (robust variance-covariance matrix)
+HC1 <- sandwich::vcovHC(mod_basic, type = "HC1")
+
+# Extracting the treatment coefficient and calculating its robust standard error
+bin_coef <- coef(mod_basic)["bin"]
+bin_se   <- sqrt(HC1["bin", "bin"])
+
+# Calculating the 95% confidence interval
+Recycling_basic_model_lower <- (bin_coef - 1.96 * bin_se)
+Recycling_basic_model_upper <- (bin_coef + 1.96 * bin_se)
+
+```  
+
+**Narrative:** We are 95% confident that the true value of the effect of providing a recycling bin, ignoring the SMS message treatment and whether there was a sticker on the bin or not falls between `r Recycling_basic_model_lower` and `r Recycling_basic_model_upper`. The interval does not contain 0 at the 95% confidence level so under these conditions, we conclude there is a statistically significant increase in recycling.
+
+## Treatment and pre-treatment values
+Now add the pre-treatment value of Y as a covariate.  Provide a 95% confidence interval for the treatment effect.  Explain how and why this confidence interval differs from the previous one.
+
+```{r add pre-treatment values, include=TRUE}
+#pre-treatment value of Y as a covariate
+mod_pretreat <- lm(avg_bins_treat ~ bin + base_avg_bins_treat, data = d)
+
+#pre-treatment variance covariance matrix
+pretreat_HC1 <- sandwich::vcovHC(mod_pretreat, type = "HC1")
+
+#robust standard errors and estimates
+pretreat_estimates <- coef(mod_pretreat)
+pretreat_robust_se <- sqrt(diag(pretreat_HC1))
+
+print(pretreat_estimates)
+print(pretreat_robust_se)
+
+# Confidence interval
+pretreat_Recycling_model_lower <- (pretreat_estimates["bin"] - 1.96 * pretreat_robust_se["bin"])
+pretreat_Recycling_model_upper <- (pretreat_estimates["bin"] + 1.96 * pretreat_robust_se["bin"])
+
+```  
+
+**Answer:** We are 95% confident that the true value of the effect of providing a recycling bin, after controlling for pre-treatment recycling levels, falls between `r pretreat_Recycling_model_lower` and `r pretreat_Recycling_model_upper`. The interval does not contain 0 at the 95% confidence level so under these conditions, we conclude that there is a statistically significant increase in recycling. This pre-treatment confidence interval differs from the one above as it is more narrow. This is a result of including the pre-treatment values of Y as it accounts for much of the variation between households and consequently absorbs the variance out of the error term and decreases the standard error. In turn, this decreases the span of the confidence interval and leads to a more accurate estimate.
+
+## Add state fixed effects
+Now add the street fixed effects. (You'll need to use the R command `factor()` You can do this either within the `lm` call, or you can move this factoring up in the data pipeline so that it persists through the rest of your analysis. The only thing we would recommend that you *not* do is to engineer a new, persistent feature at this point.) Provide a 95% confidence interval for the treatment effect and provide a brief narrative using r inline statements.  
+
+```{r add fixed effects, include=TRUE}
+#Add street fixed effects
+mod_fixed_effects <- lm(avg_bins_treat ~ bin + base_avg_bins_treat + factor(street), data = d)
+
+#Treatment coefficient
+fixed_effects_estimates <- coef(mod_fixed_effects)
+
+#robust standard errors (HC1)
+fixed_effects_HC1 <- sqrt(diag(sandwich::vcovHC(mod_fixed_effects, type = "HC1")))
+
+print("fixed_effects_estimates")
+print(fixed_effects_estimates["bin"])
+print("fixed_effects_HC1")
+print(fixed_effects_HC1["bin"])
+
+# Confidence interval
+Recycling_fixed_effects_model_lower <- round(fixed_effects_estimates["bin"] - 1.96 * fixed_effects_HC1["bin"], 3)
+Recycling_fixed_effects_model_upper <- round(fixed_effects_estimates["bin"] + 1.96 * fixed_effects_HC1["bin"], 3)
+
+```  
+
+**Narrative:** We are 95% confident that the true value of the effect of providing a recycling bin, after controlling for pre-treatment recycling levels and adding street fixed-effects, falls between `r Recycling_fixed_effects_model_lower` and `r Recycling_fixed_effects_model_upper`. The interval does not contain 0 at the 95% confidence level so under these conditions, we conclude that there is a statistically significant increase in recycling. Adding the street fixed effects controls for unobserved geographic noise across different areas, ensuring our treatment effect is isolated strictly within-street which improves the accuracy.
+
+## Test for block fixed effects
+Recall that the authors described their experiment as "stratified at the street level," which is a synonym for blocking by street.  Does including these block fixed effects change the standard errors of the estimates *very much*? Conduct the appropriate test for the inclusion of these block fixed effects, and interpret them in the context of the other variables in the regression. 
+
+```{r test for fixed effects, include=TRUE}
+#As seen in the exploratory data analysis, there are NA values in street so we have to remove them to compare the models
+d_cleaned <- d[!is.na(street)]
+
+#models run on clean data
+mod_pretreat_cleaned      <- lm(avg_bins_treat ~ bin + base_avg_bins_treat, data = d_cleaned)
+mod_fixed_effects_cleaned <- lm(avg_bins_treat ~ bin + base_avg_bins_treat + factor(street), data = d_cleaned)
+
+#test
+test_fixed_effects <- waldtest(mod_pretreat_cleaned, mod_fixed_effects_cleaned, 
+                               vcov = sandwich::vcovHC(mod_fixed_effects, type = "HC1"))
+print(test_fixed_effects)
+```  
+
+**Answer:** After conducting the Wald test for the inclusion of these block fixed effects, the p-value is 1.007 e-12 which is much less than the standard alpha level of 0.05 so we reject the null hypothesis that adding the street fixed effects has no effect in predicting recycling volume. This indicates that some of the same streets have similar recycling volumes. One possible reason could be that wealthier people living in the same street and being educated in recycling so they have similar recycling habits. Including these block fixed effects will not change the standard errors of the treatment estimate (bin) very much because in this study, it is a randomized evaluation where randomization is rigorously stratified at the street level so the treatment is already balanced within each block. While adding the fixed effects controls for unobserved block-level variation may slightly reduce the residual variance, there is a drop in degrees of freedom and so this trade off wouldn't be worthwhile. 
+For the context of street fixed effects with bin treatment, another variable in the regression, because the experiment was stratified by block, the recycling bin treatment was randomized within each street so treatment is independent of the street fixed effects. As a result, adding these block fixed effects doesn't change the estimated point estimate for the bin coefficient and there is no Omitted Variable Bias. It also doesn't change its standard errors very much since the treatment is already balanced within each block.
+As for the context of base_avg_bins_treat with street fixed effects, while the pre-treatment baseline control accounts for a household's past recycling volume, the street fixed effects account for group-level unobserved geographic variance. This allows the model to isolate the actual treatment effect by accounting for both individual habits and neighborhood-wide environmental factors.
+
+
+## Feature (no) cell phone 
+Perhaps having a cell phone helps explain the level of recycling behavior. Instead of "has cell phone," we find it easier to interpret the coefficient if we define the variable " no cell phone."  Give the R command to define this new variable, which equals one minus the "has cell phone" variable in the authors' data set.  Use "no cell phone" instead of "has cell phone" in subsequent regressions with this dataset.
+
+```{r feature engineering mid-analysis (dont do this IRL!), include=TRUE}
+## rather than letting this feature engineering persist here -- which is 
+## bad practice because it requires that you keep in mind what code you 
+## have, and what code you have not run
+## 
+## instead, move this recode up to the top of your data loading in this file 
+## so that it runs everytime that you load your data
+d_cleaned_cellphone <- d_cleaned[!is.na(havecell)]
+d_cleaned_cellphone[, nocell := 1 - havecell]
+
+```
+
+
+Now add "no cell phone" as a covariate to the previous regression.  Provide a 95% confidence interval for the treatment effect.  Explain why this confidence interval does not differ much from the previous one.
+
+```{r add cell-phone variable, include=TRUE}
+#Add "no cell phone"
+mod_cellphone <- lm(avg_bins_treat ~ bin + base_avg_bins_treat + factor(street) + nocell, data = d_cleaned_cellphone)
+
+# coefficients
+cellphone_estimates <- coef(mod_cellphone)
+
+# robust standard errors (HC1)
+cellphone_HC1<- sqrt(diag(sandwich::vcovHC(mod_cellphone, type = "HC1")))
+
+print("cellphone_estimates")
+print(cellphone_estimates["bin"])
+print("cellphone_HC1")
+print(cellphone_HC1["bin"])
+
+# confidence interval
+Recycling_cellphone_lower <- round(cellphone_estimates["bin"] - 1.96 * cellphone_HC1["bin"], 3)
+Recycling_cellphone_upper <- round(cellphone_estimates["bin"] + 1.96 * cellphone_HC1["bin"], 3)
+
+```  
+
+**Answer:** We are 95% confident that the true value of the effect of providing a recycling bin, after controlling for pre-treatment recycling levels and adding street fixed-effects and "no cell phone", falls between `r Recycling_cellphone_lower` and `r Recycling_cellphone_upper`. This confidence interval does not differ much from the previous one because the treatment was randomly assigned so it doesn't depend on the covariates including having a cell phone or not and so the point estimate doesn't really change. Additionally, while having or not having a cell phone does account for some of the socio-economic differences between households, most of these differences are already accounted for by the pre-treatment recycling levels and the street-fixed effects so having or not having a phone explains almost no additional variation and as a result the the standard error remains approximately the same.
+
+## Add the sms treatment
+Now let's add in the SMS treatment.  Re-run the previous regression with "any SMS" included.  You should get the same results as in Table 4A.  Provide a 95% confidence interval for the treatment effect of the recycling bin.  Explain why this confidence interval does not differ much from the previous one.
+
+```{r add sms treatment, include=TRUE}
+#Add sms
+mod_sms <- lm(avg_bins_treat ~ bin + base_avg_bins_treat + factor(street) + nocell + sms, data = d_cleaned_cellphone)
+
+#coefficients
+sms_estimates <- coef(mod_sms)
+
+# robust standard errors (HC1) 
+sms_HC1 <- sqrt(diag(sandwich::vcovHC(mod_sms, type = "HC1")))
+
+print("sms_estimates")
+print(sms_estimates[c("bin", "sms")])
+print("sms_HC1")
+print(sms_HC1[c("bin", "sms")])
+
+# confidence interval
+Recycling_sms_lower <- round(sms_estimates["bin"] - 1.96 * sms_HC1["bin"], 3)
+Recycling_sms_upper <- round(sms_estimates["bin"] + 1.96 * sms_HC1["bin"], 3)
+
+```  
+
+**Answer:** We are 95% confident that the true value of the effect of providing a recycling bin, after controlling for pre-treatment recycling levels and adding street fixed-effects, "no cell phone", and SMS, falls between `r Recycling_sms_lower` and `r Recycling_sms_upper`. This confidence interval does not differ much from the previous one because similarly to adding "no cell phone", the treatment was randomly assigned so it doesn't depend on the covariates including sending a sms or not and so the point estimate doesn't really change. Additionally, like "no cell phone" above, most of the recycling differences are already accounted for by the pre-treatment recycling levels and the street-fixed effects so sending or not sending a sms explains almost no additional variation and as a result the the standard error remains approximately the same. 
+
+## Reproduce Table 4B, Column (2)
+Now reproduce the results of column 2 in Table 4B, estimating separate treatment effects for the two types of SMS treatments and the two types of recycling-bin treatments.  Provide a 95% confidence interval for the effect of the unadorned recycling bin.  Explain how your answer differs from that in question 3.6, and explain why you think it differs.
+
+```{r full model, include=TRUE}
+#All covariates
+mod_full <- lm(avg_bins_treat ~ bin_s + bin_g + sms_p + sms_g + base_avg_bins_treat + factor(street) + nocell, data = d_cleaned_cellphone)
+
+# coefficients
+full_estimates <- coef(mod_full)
+
+# robust standard errors (HC1)
+full_HC1 <- sqrt(diag(sandwich::vcovHC(mod_full, type = "HC1")))
+
+print(full_estimates[c("bin_s", "bin_g", "sms_p", "sms_g")])
+print(full_HC1[c("bin_s", "bin_g", "sms_p", "sms_g")])
+
+# confidence interval 
+full_recycling_lower <- round(full_estimates["bin_g"] - 1.96 * full_HC1["bin_g"], 3)
+full_recycling_upper <- round(full_estimates["bin_g"] + 1.96 * full_HC1["bin_g"], 3)
+
+```  
+
+**Answer:** We are 95% confident that the true value of the effect of providing a recycling bin, after adding all covariates in, falls between `r full_recycling_lower` and `r full_recycling_upper`. This confidence interval is wider than the 3.6 sms one as it splits the bin treatment and the sms into the different variations that they had so it wasn't lumped together as receiving a bin or any sms like before. This causes the sample size for each variation to be smaller and as a result, the standard error increases which makes the confidence interval wider.

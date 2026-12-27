@@ -1,0 +1,70 @@
+# Noncompliance in Recycling Experiment 
+
+```{problem_description}
+Suppose that you want to conduct a study of recycling behavior. A number of undergraduate students are hired to walk door to door and provide information about the benefits of recycling to people in the treatment group. Here are some facts about how the experiment was actually carried out.  
+
+- 1,500 households are assigned to the treatment group. 
+- The undergrads tell you that they successfully managed to contact 700 households. 
+- The control group had 3,000 households (not contacted by any undergraduate students). 
+- The subsequent recycling rates (i.e. the outcome variable) are computed and you find that 500 households in the treatment group recycled. In the control group, 600 households recycled.
+```
+
+## Intent to treat effect
+What is the ITT? Do the work to compute it, and store it into the object `recycling_itt`.  Provide a short narrative using inline R code, such as `r inline_reference`.
+
+```{r recycling itt, include=TRUE} 
+recycling_itt <- (500 / 1500) - (600 / 3000)
+```
+
+**Answer:** The ITT effect of the recycling informational campaign is `r recycling_itt` which indicates that assigning households to receive information from undergraduate students increased recycling rates by approximately `r recycling_itt * 100` percentage points overall. Notably, less than half of the treatment group households were successfully contacted.
+
+## Compliers average causal effect
+What is the CACE? Do the work to compute it, and store it into the object `recycling_cace`.  Provide a short narrative using inline R code.
+
+```{r recycling cace, include=TRUE} 
+recycling_cace <- recycling_itt/(700/1500)
+```
+
+**Answer:** The CACE is `r recycling_cace` which indicates that among the households that actually complied with their assignment and were successfully contacted by the undergraduate students, the informational treatment increased recycling rates by approximately `r recycling_cace * 100` percentage points. This effect is larger than the ITT because it accounts for the households that never received the informational treatment.
+
+```{problem_description}
+There appear to be some inconsistencies regarding how the undergraduates actually carried out the instructions they were given. 
+
+- One of the students, Mike, tells you that they actually lied about the the number of contacted treatment households and that the true number was 500. 
+- Another student, Andy, tells you that the true number was actually 600.
+```
+
+## Mike's CACE
+What is the CACE if Mike is correct?  Provide a short narrative using inline R code.
+
+```{r cace mike, include=TRUE} 
+cace_mike <- recycling_itt/(500/1500)
+```
+
+**Answer:** If Mike is correct, the CACE is `r cace_mike` which implies that for the households that were actually contacted, the informational treatment increased recycling rates by approximately `r cace_mike * 100` percentage points. Since with Mike's numbers, the treatment reached less households than initially reported, the estimated impact on those who were actually treated is higher.
+
+## Andy's CACE 
+What is the CACE if Andy is correct? Provide a short narrative using inline R code.
+
+```{r cace andy, include=TRUE}
+cace_andy <- recycling_itt/(600/1500)
+```
+
+**Answer:** If Andy is correct, the CACE is `r cace_andy` which implies that for the households that were actually contacted, the informational treatment increased recycling rates by approximately `r cace_andy * 100` percentage points. Since with Andy's numbers, the treatment reached less households than intially reported but more than that reported from Mike, the estimated impact on those who were actually treated is lower than Mike's but higher than the initial report.
+
+```{problem_description}
+For the rest of this question, suppose that **in fact** Mike was telling the truth.  
+```
+
+## Effect of false reporting
+What was the impact of the undergraduates’s false reporting on our estimates of the treatment’s effectiveness?
+
+**Answer:** The impact of the undergraduates’s false reporting causes an underestimation of the treatment’s true effectiveness on compliers. This is because the falsely reported number is higher than the actual number so it inflated the compliance rate. As a result, this made it seem as though the treatment was less effective per person because it supposedly had 700 contacted households that achieved the observed increase in recycling, but actually, only 500 contacted households achieved that outcome. 
+
+## Effect of false reporting... on what quantity?
+Does your answer change depending on whether you choose to focus on the ITT or the CACE?
+
+**Answer:** The ITT is not impacted by false reporting because the ITT does not account for the actual compliers, it just accounts for the overall effect on the whole population but the CACE accounts for the actual compliers so it is affected.
+
+
+

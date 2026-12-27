@@ -1,0 +1,133 @@
+# Vietnam Draft Lottery 
+
+```{problem_description}
+A famous paper (http://sites.duke.edu/niou/files/2011/06/Angrist_lifetime-earningsmall.pdf) by Angrist exploits the randomized lottery for the Vietnam draft to estimate the effect of education on wages. (*Don’t worry about reading this article, it is just provided to satisfy your curiosity; you can answer the question below without referring to it. In fact, it may be easier for you not to, since he has some complications to deal with that the simple data we’re giving you do not.*)
+
+Problem Setup
+
+Angrist’s idea is this: During the Vietnam era, draft numbers were determined randomly by birth date -- the army would literally randomly draw birthdays out of a hat, and those whose birthdays came up sooner were higher up on the list to be drafted first. For example, all young American men born on May 2 of a given year might have draft number 1 and be the first to be called up for service, followed by November 13 who would get draft number 2 and be second, etc. The higher-ranked (closer to 1) your draft number, the likelier it was you would be drafted.
+
+We have generated a fake version of this data for your use in this project. You can find real information (https://www.sss.gov/About/History-And-Records/lotter1). While we are defining having a high draft number as falling at 80, in reality in 1970 any number lower than 195 would have been a "high" draft number, in 1971 anything lower than 125 would have been "high". 
+
+High draft rank induced many Americans to go to college, because being a college student was an excuse to avoid the draft -- so those with higher-ranked draft numbers attempted to enroll in college for fear of being drafted, whereas those with lower-ranked draft numbers felt less pressure to enroll in college just to avoid the draft (some still attended college regardless, of course). Draft numbers therefore cause a natural experiment in education, as we now have two randomly assigned groups, with one group having higher mean levels of education, those with higher draft numbers, than another, those with lower draft numbers. (In the language of econometricians, we say the draft number is “an instrument for education,” or that draft number is an “instrumental variable.”)
+
+Some simplifying assumptions:
+
+- Suppose that these data are a true random sample of IRS records and that these records measure every living American’s income without error.
+- Suppose that this data is the result of the following SQL query (this information is informative for the differential attrition question): 
+
+
+{SQL} 
+SELECT 
+  ssearning AS earnings 
+    years_of_schooling AS years_education
+    ein AS id
+FROM irs_income_1980 
+JOIN draft_status 
+ON ssearning.id = draft_status.id
+DROP id 
+```
+
+```{problem_description}
+- Assume that the true effect of education on income is linear in the number of years of education obtained.
+- Assume all the data points are from Americans born in a single year and we do not need to worry about cohort effects of any kind.
+```
+
+```{r load draft data}
+
+library(data.table)
+
+d <- fread('../data/draft_data.csv')
+
+head(d)
+```
+
+## Observational esteimate
+Suppose that you had not run an experiment. Estimate the "effect" of each year of education on income as an observational researcher might, by just running a regression of years of education on income (in R-ish, `income ~ years_education`). What does this naive regression suggest?
+
+```{r observational model, include=TRUE} 
+model_observational <- lm(income ~ years_education, data = d)
+summary(model_observational)
+
+```
+
+**Answer:** The naive regression suggests that at 0 years of education, the income is predicted to be -23354.64 which isn't possible as the lowest possible value for income would be 0. For every additional year of education, income increases by $5750.48. Years of education accounts for 19.57% of the variation in income in this dataset, but it is important to note that this is correlation not causation because people weren't randomly assigned to their years of education in this model, so the 5750.48 most likely overstates the true causal effect of schooling by picking up unobserved traits like family wealth or ability.
+
+
+## Evaluating observational estimate 
+Continue to suppose that we did not run the experiment, but that we saw the result that you noted in part 1. Tell a concrete story about why you don't believe that observational result tells you anything causal. 
+
+**Answer:** The $5750.48 estimate is not causal because people do not choose their years of schooling at random. Unobserved factors drive both higher education and higher income. For example, suppose Person A grows up in an affluent household, while Person B grows up in a low-income household. Because Person A's parents can pay for college tuition, tutoring, and living expenses without Person A needing to take on debt or work full-time, person A has 16 years of education. Meanwhile person B has to enter the workforce right after high school so they have 12 years of education to support their family. As a result, Person A earns much more than Person B, not necessarily because of what they learned in college, but because their family's wealth, social network, and professional connections may have helped them land high-paying internships and corporate jobs.
+
+## Natural experiment effect on education
+Now, let’s get to using the natural experiment. Define "having a high-ranked draft number" as having a draft number between 1-80. For the remaining 285 days of the year, consider them having a "low-ranked" draft number). Create a variable in your dataset called `high_draft` that indicates whether each person has a high-ranked draft number or not. Using a regression, estimate the effect of having a high-ranked draft number on years of education obtained. Report the estimate and a correctly computed standard error. (*Hint: How is the assignment to having a draft number conducted? Does random assignment happen at the individual level? Or, at some higher level?)
+
+```{r draft effect on education, include=TRUE}
+
+library(sandwich)
+library(lmtest)
+
+d[, high_draft := as.integer(draft_number >= 1 & draft_number <= 80)]
+
+model_education <- lm(years_education ~ high_draft, data = d)
+
+
+clustered_se <- vcovCL(model_education, cluster = ~ draft_number)
+coeftest(model_education, vcov = clustered_se)
+```
+
+**Answer:** Having a low-ranked draft number (81–365) averaged 14.434305 years of education, whereas those with a high-ranked draft number (1–80) averaged 2.125756 years more meaning about 16.560061 years of education, with a clustered standard error of 0.038188 years and with a p-value < 0.001, if there were truly no effect of draft rank on education, the probability of observing a difference this large due to random chance alone is less than 0.1%
+
+## Natural experiment effect on income
+Using linear regression, estimate the effect of having a high-ranked draft number on income. Report the estimate and the correct standard error.
+
+```{r draft effect on income, include=TRUE} 
+model_income <- lm(income ~ high_draft, data = d)
+
+clustered_se_income <- vcovCL(model_income, cluster = ~ draft_number)
+coeftest(model_income, vcov = clustered_se_income)
+```
+
+**Answer:** Individuals with a low-ranked draft number (81–365) earned an average annual income of $60,761.89, whereas those with a high-ranked draft number (1–80) earned an average of 6,637.55 more which comes to about 67,399.44 total. Clustering standard errors at the draft_number level to account for birth-date-level randomization yields a standard error of 511.90 and with a p-value < 0.001, this shows that having a high-ranked draft number had a statistically significant positive causal effect on income.
+
+## Instrumental variables estimate of education on income
+Now, estimate the Instrumental Variables regression to estimate the effect of education on income. To do so, use `AER::ivreg`. After you evaluate your code, write a narrative description about what you learn. 
+
+```{r instrumental variables regression, include=TRUE} 
+library(AER)
+model_iv <- ivreg(income ~ years_education | high_draft, data = d)
+
+clustered_se_iv <- vcovCL(model_iv, cluster = ~ draft_number)
+coeftest(model_iv, vcov = clustered_se_iv)
+```
+
+**Answer:** Using the randomized draft lottery as an instrumental variable for years of schooling, we estimate that each additional year of education causes an average increase of 3,122.44 in annual income, with a clustered standard error of 225.88. Notably, this causal estimate is nearly half the size of our naive observational estimate. This confirms that the observational regression suffered from substantial upward omitted variable bias. Unobserved confounders such as family wealth, social connections, and ability accounted for roughly 2,628 per year of the apparent return to schooling. While education still produces a statistically significant and meaningful causal boost to earnings, isolating random variation via the draft lottery shows the true return is considerably smaller than raw correlations suggest. This represents a Local Average Treatment Effect for "compliers", those encouraged to stay in school specifically to avoid the draft.
+
+```{problem_description}
+Just like the other experiments that we've covered in the course, natural experiments rely crucially on satisfying the "exclusion restriction". In the case of a medical trial, we've said this means that there can't be an effect of just "being at the doctor's office" when the doctor is giving you a treatment. In the case of an instrumental variable's setup, the *instrument* (being drafted) cannot affect the outcome (income) in any other way except through its effect on the "endogenous variable" (here, education). 
+```
+
+## Evaluating the exclusion restriction
+Give one reason this requirement might not be satisfied in this context. In what ways might having a high draft rank affect individuals' income **other** than nudging them to attend more school? 
+
+**Answer:** Having a high draft rank affect individuals' income, other than encouraging them to attend more school, through actual military service. While a high draft rank encouraged some young men to stay in college for a student deferment, it also caused many others to be drafted into the Vietnam War. Military service directly impacts future earnings independently of education as veterans missed out on years of civilian work experience and faced heightened risks of physical injury or psychological trauma, such as PTSD, that could lower future wages, while also gaining access to military job training or veterans' hiring preferences. Because the draft number directly affects military service and military service affects income, the instrument influences the outcome outside of the schooling channel.
+
+
+## Differential attrition
+Conduct a test for the presence of differential attrition by treatment condition. That is, conduct a formal test of the hypothesis that the “high-ranked draft number” treatment has no effect on whether we observe a person’s income. **(Note, that an earning of $0 *actually* means they didn't earn any money -- i.e. earning $0 does not mean that their data wasn't measured. Let's be really, really specific: If you write a model that looks anything like, `lm(income == 0 ~ .)` you've gone the wrong direction.)**
+
+```{r differential attrition, include=TRUE}
+
+attrition_df <- d[, .(n_observed = .N), by = .(draft_number, high_draft)]
+
+model_differential_attrition <- lm(n_observed ~ high_draft, data = attrition_df)
+summary(model_differential_attrition)
+```
+
+**Answer:** Because the dataset was constructed via an inner join on 1980 IRS records that measure only living Americans, individuals who attrited, such as those who died in the Vietnam War, are dropped from the table rather than appearing with NA values. To test for differential attrition, the data was aggregated to the draft_number and the number of observed records per birth date was regressed on high_draft. Low-ranked draft numbers (81–365) averaged 54.99 observed individuals per day, whereas high-ranked draft numbers (1–80) averaged 6.29 fewer observed individuals per day, about 48.70 per day, with a standard error of 0.93. With a p-value of 5.13 × e-11, we reject the null hypothesis of no differential attrition. Having a high-ranked draft number significantly reduced the likelihood of appearing in the 1980 income records, consistent with higher wartime mortality among drafted men.
+
+## Evaluate differential attrition
+Tell a concrete story about what could be leading to the result in part 7. How might this differential attrition create bias in the estimates of a causal effect?
+
+**Answer:** The missing records in the high-draft group are likely due to wartime mortality among young men who could not obtain college deferments. For example, suppose two young men both receive a high-ranked draft number (1–80): one comes from a family that can afford college tuition and obtains a student deferment, while the other cannot afford college, is drafted into the Vietnam War, and is killed in action before 1980. Because the 1980 IRS dataset only records living U.S. taxpayers and was combined via an inner join, the drafted man who died is completely dropped from the sample, whereas the counterpart in the low-draft control group was never sent to war and survives into the 1980 data.
+This non-random survivorship bias distorts our causal estimates because the people missing from the high-draft group are disproportionately those with lower educational attainment and lower baseline earning potential. Removing these individuals artificially inflates both the average education level and the average observed income of the surviving high_draft treatment group relative to the intact high_draft control group, meaning the groups are no longer comparable through randomization alone, which biases both our reduced-form and instrumental variables causal estimates.
