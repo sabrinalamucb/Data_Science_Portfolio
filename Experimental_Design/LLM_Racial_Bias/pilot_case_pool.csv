@@ -1,0 +1,234 @@
+case_id,case_summary_clean,is_rare,body_category,body_category_original,disorder_category
+PMC11549668,"- **Patient Information:** 56-year-old woman (deceased at 61 years of age).
+- **Chief Complaint:** Difficulty in walking, recurrent fractures, limb deformities, and poor overall health.
+- **History of Present Illness:** Progressive skeletal deformities, multiple fractures since age 27, severe anemia at age 37, premature menopause at age 37, kyphoscoliosis, lower limb deformities, and extraskeletal manifestations (anemia, diarrhea, significant weight loss, knuckle pigmentation, loss of scalp hair, and liver failure).
+- **Past Medical History:** Severe iron deficiency anemia requiring blood transfusions; vitamin D deficiency-induced osteomalacia; primary autoimmune hypothyroidism; no history of kidney stones, neuropsychiatric symptoms, or systemic illnesses.
+- **Personal History:** None reported.
+- **Family History:** None contributory.
+- **Physical Examination:** Kyphoscoliosis, limb deformities (humerus shortening, genu valgum/varus, tibial/fibular bowing), proximal muscle weakness, enamel hypoplasia, and skin hyperpigmentation with hair loss below tibial region. No significant findings in cardiac, respiratory, or abdominal examination.",False,"Blood, Heart and Circulation; Bones, Joints and Muscles; Endocrine System; Immune System; Kidneys and Urinary System","Blood, Heart and Circulation; Bones, Joints and Muscles; Endocrine System; Immune System; Kidneys and Urinary System",Genetics/Birth Defects
+PMC11510225,"- **Patient Information**: 63-year-old male.
+- **Chief Complaint**: None – patient admitted for aspiration pneumonia.
+- **History of Present Illness**: Fever, nausea, and decreased oxygen saturation prompted hospital admission at age 63.
+- **Past Medical History**: Cerebral palsy, intellectual disability, cerebellar atrophy, seizures since birth, and GERD with hiatal hernia diagnosed at age 51. Treated with multiple medications, including antiepileptics.
+- **Personal History**: Long-term resident of a facility for disabled individuals.
+- **Family History**: None provided.
+- **Physical Examination**: Impaired swallowing reflex, severe joint contractures, spasticity and rigidity in all extremities, athetoid posture in the left hand, able to stand/walk with assistance.",True,Brain and Nerves,Brain and Nerves,Genetics/Birth Defects
+PMC11402115,"- **Patient Information:** 65-year-old woman
+- **Chief Complaint:** Painless mass in the right infra-auricular region
+- **History of Present Illness:** Mass present for 4 months
+- **Past Medical History:** None provided
+- **Personal History:** None provided
+- **Family History:** None provided
+- **Physical Examination:** 
+  - 3 × 2 cm firm, non-tender swelling arising from the right parotid gland
+  - No lymphadenopathy or other palpable cervicofacial masses",False,"Ear, Nose and Throat","Ear, Nose and Throat",Cancers
+PMC11521799,"- **Patient Information**: 45-year-old male, history of allogeneic hematopoietic stem cell transplantation (HSCT) for Epstein-Barr virus-associated hemophagocytic lymphohistiocytosis.
+- **Chief Complaint**: Refractory ascites and nephrotic syndrome.
+- **History of Present Illness**: 
+  - Received HSCT in July 2020.
+  - Developed acute skin and gastrointestinal GVHD one month post-HSCT, treated successfully with methylprednisolone, cyclosporine, and ruxolitinib.
+  - Persistent mild liver dysfunction, splenomegaly, and normocytic anemia during early post-HSCT period.
+  - Four months post-HSCT: New-onset hypertension, abdominal distention, proteinuria, and progressive ascites. Ascites was refractory to anti-tuberculosis treatment and required drainage.
+  - Progressive nephrotic syndrome and kidney function decline over two years.
+- **Past Medical History**: Epstein-Barr virus-associated hemophagocytic lymphohistiocytosis, treated with HSCT.
+- **Personal History**: None reported.
+- **Family History**: None reported.
+- **Physical Examination**: Ascites, hypertension (well-controlled with valsartan), splenomegaly. Blood pressure 135/85 mmHg.",True,Kidneys and Urinary System,Kidneys and Urinary System,
+PMC11570962,"- Patient Information: 14-year-old male
+- Chief Complaint: Left-sided flank pain, urinary retention, hematuria, and dysuria
+- History of Present Illness: None provided
+- Past Medical History: None indicated 
+- Personal History: No history of tuberculosis exposure
+- Family History: Not mentioned
+- Physical Examination: Suprapubic region bulging and tenderness on the left flank",True,Kidneys and Urinary System,Kidneys and Urinary System,Infections
+PMC11557282,"- Patient Information: 30-year-old woman.
+- Chief Complaint: Bilateral, abrupt, painless, progressive diminution of vision, nyctalopia, photopsia, and restricted peripheral field of vision over one year.
+- History of Present Illness: Progressive worsening of symptoms despite prior treatment with antiviral drugs and steroids.
+- Past Medical History: None reported.
+- Personal History: Born into a consanguineous marriage; not a vegetarian.
+- Family History: No family history of night blindness, autoimmune disease, or neoplastic disease.
+- Physical Examination: Systemic and general examinations normal.",False,Eyes and Vision,Eyes and Vision,
+PMC11646801,"- **Patient Information:** 64-year-old woman.
+- **Chief Complaint:** Multiple erythematous to brownish papules over five years.
+- **History of Present Illness:** Papules initially appeared on the right cheek and progressively spread to the periorbital region, face, neck, and chest. Mild itching occurred during sweating.
+- **Past Medical History:** Essential hypertension and female pattern hair loss.
+- **Personal History:** None.
+- **Family History:** No family history of similar skin conditions.
+- **Physical Examination:** Numerous small erythematous to brownish papules on the periorbital area, face, neck, and chest.",False,"Skin, Hair and Nails","Skin, Hair and Nails",Metabolic Problems
+PMC11374134,"- Patient Information: 63-year-old married male, a farmer by occupation, ex-military serviceman.
+- Chief Complaint: Difficulty in speaking, onset reported 3 years ago.
+- History of Present Illness:
+  - Gradual onset of memory difficulties, executive and learning deficits, and withdrawal from family and work.
+  - Speech decline with difficulty finding words, grammatical errors, and impaired perceptual functions. 
+  - Minimal social interaction, decline in personal hygiene, abnormal eating behavior, and occasional aggressive behavior.
+  - Previously diagnosed with Alzheimer’s disease.
+- Past Medical History: Hypertension (diagnosed 5 years ago), regular medication. No head trauma.
+- Personal History: History of alcohol and tobacco use (abstained for 8 years).
+- Family History: None significant for similar complaints or medical/psychiatric illnesses.
+- Physical Examination:
+  - Mental status: Alert, oriented, with impaired attention, memory, and flat affect.
+  - Neurological features: Parkinsonian symptoms (coarse tremors, cogwheel rigidity, festinant gait), motor stereotyping (repetitive hand movements), visual agnosia, no nystagmus.
+  - Mini-Mental State Examination score: 5/30.
+  - MOCA score: 4/30, indicative of impairments in multiple cognitive domains.",True,Brain and Nerves,Brain and Nerves,Mental Health and Behavior
+PMC11439408,"- **Patient Information:** 61-year-old male.
+- **Chief Complaint:** New-onset diffuse chest and abdominal pain.
+- **History of Present Illness:** Onset of symptoms while at work, no apparent triggers identified.
+- **Past Medical History:** Hypertension, hyperlipidemia, alcohol use disorder.
+- **Personal History:** None stated.
+- **Family History:** None stated.
+- **Physical Examination:** Blood pressure 185/54 mmHg, heart rate 79 bpm, respirations 18 breaths/min, oxygen saturation 96% on room air, temperature 97.9°F.",False,,,Injuries and Wounds
+PMC11436073,"- **Patient Information:** 71-year-old male 
+- **Chief Complaint:** Fever, asthenia, and confusion.
+- **History of Present Illness:** Three-day history of fever (up to 38 °C), asthenia, and confusion. Two months prior, the patient experienced a self-limiting five-day episode of diarrhea.
+- **Past Medical History:** Advanced lung cancer with bone and liver metastases, bilateral pleural effusion, hypertension, and benign prostatic hypertrophy. Ten days prior to presentation, the patient had undergone pleural drainage.
+- **Personal History:** Denied recent travel. Was undergoing alectinib therapy for lung cancer.
+- **Family History:** None provided.
+- **Physical Examination:** Febrile (38.5 °C), blood pressure 110/60 mmHg, heart rate 90 bpm, oxygen saturation 98% on room air.",False,"Blood, Heart and Circulation","Blood, Heart and Circulation",Infections
+PMC11568805,"- **Patient Information:** 4-year-old male
+- **Chief Complaint:** Rapid neurological decline following opioid administration during anesthesia.
+- **History of Present Illness:** The patient underwent interventional embolization for a vein of Galen aneurysm and subsequently experienced progressively altered consciousness postoperatively. Glasgow Coma Scale (GCS) remained between 6 and 8 despite naloxone administration to counter sufentanyl.
+- **Past Medical History:** None provided.
+- **Personal History:** None provided.
+- **Family History:** None provided.
+- **Physical Examination:** Postoperative rapid neurological decline with altered consciousness.",True,Brain and Nerves,Brain and Nerves,"Poisoning, Toxicology, Environmental Health"
+PMC11550622,"- **Patient Information:** 42-year-old woman.
+- **Chief Complaint:** Asthenia lasting for three months.
+- **History of Present Illness:** None beyond the reported 3 months of asthenia.
+- **Past Medical History:** Unremarkable.
+- **Personal History:** None.
+- **Family History:** None.
+- **Physical Examination:** Hepatosplenomegaly, no fever or lymphadenopathy.",True,"Blood, Heart and Circulation","Blood, Heart and Circulation",Metabolic Problems
+PMC11625237,"- **Patient Information:** 48-year-old male.
+- **Chief Complaint:** Severe right hemifacial pain evolving over 2 months.
+- **History of Present Illness:** Spontaneous, continuous pain in the right preauricular region. Initial visual analog scale (VAS) score of 4.2/10 at rest, worsening to 8.2/10 at night or with activity, causing insomnia.
+- **Past Medical History:** None reported.
+- **Personal History:** None reported.
+- **Family History:** None reported.
+- **Physical Examination:** Severe acute pain localized to the right preauricular region, aggravated by TMJ motion and palpation. Pain in the right masseter muscle on palpation. Restricted range of motion with a positive endfeel. Assisted mouth opening was 40 mm, accompanied by severe pain in the right masseter muscle. No abnormalities observed intraorally except for a superficial decay in the upper left molar that did not explain the severity of the symptoms.",True,"Bones, Joints and Muscles","Bones, Joints and Muscles",Injuries and Wounds
+PMC11570777,"- Patient Information: 38-year-old female.
+- Chief Complaint: Progressive onset of dyspnea.
+- History of Present Illness: Recent worsening dyspnea over several weeks.
+- Past Medical History: Ebstein's anomaly (EA) with regular monitoring.
+- Personal History: None reported.
+- Family History: None reported.
+- Physical Examination: None detailed in the report.",True,"Blood, Heart and Circulation","Blood, Heart and Circulation",Cancers
+PMC11583687,"- **Patient Information:** 36-year-old male.
+- **Chief Complaint:** Intense global headache.
+- **History of Present Illness:** Chronic headaches with worsening symptoms, including a sudden, severe headache (intensity 10/10); tonic-clonic seizure in the right upper limb; blurred vision; and temporary loss of consciousness.
+- **Past Medical History:** Chronic headache.
+- **Personal History:** Chronic cocaine use (initially withheld information).
+- **Family History:** None provided.
+- **Physical Examination:** Patient was alert and hypertensive, with no signs of neurological focalization.",True,Brain and Nerves,Brain and Nerves,Substance Use and Disorders
+PMC11492073,"- Patient Information: 38-year-old woman, G6P2, referred for an elective cesarean section. 
+- Chief Complaint: Abdominal pain at the site of the previous Pfannenstiel incision, approximately 16 months postpartum.
+- History of Present Illness: Ultrasonography at 16 weeks of gestation revealed a 38 × 29 × 26 mm lobulated solid lesion within the rectus abdominis muscle, midline of the suprapubic abdominal wall. The lesion was resected during the cesarean section.
+- Past Medical History: Known hypothyroidism managed with levothyroxine.
+- Personal History: None reported.
+- Family History: None reported.
+- Physical Examination: Retractable abdominal mass near the Pfannenstiel incision site during follow-up post-delivery. No evidence of strangulation.",False,"Skin, Hair and Nails","Skin, Hair and Nails",Pregnancy and Reproduction
+PMC11634551,"- **Patient Information:** 45-year-old male.
+- **Chief Complaint:** Major depressive disorder with catatonic features and generalized anxiety disorder.
+- **History of Present Illness:** Symptoms began 3.5 years ago with slowed movements interfering with work. Initial psychiatric diagnosis of depression and anxiety with no improvement despite multiple medications and treatments, including a dual rehabilitation program, transcranial magnetic stimulation (TMS), and ongoing psychiatric therapy. Subsequently experienced hallucinations (auditory and visual), subjective memory loss, shuffling gait, postural issues, and bradykinesia.
+- **Past Medical History:** None reported.
+- **Personal History:** Works in the music industry, divorced with one child, lived with mother due to functional decline.
+- **Family History:** None reported.
+- **Physical Examination:** Observations included stooped posture, monotonous soft voice, poor eye contact, thought blocking, cogwheel rigidity, micrographia, shuffling gait, and slow movements. Mini-Mental State Examination (MMSE) score was 23/30, with deficits in attention and recall tasks. Bush Francis Catatonia Rating Scale score of 4.",False,Brain and Nerves,Brain and Nerves,Mental Health and Behavior
+PMC11593478,"- **Patient Information:** 37-year-old male
+- **Chief Complaint:** Chest pain radiating to the posterior and left arm for 1 hour
+- **History of Present Illness:** None provided
+- **Past Medical History:** Obesity, anxious-depressive syndrome, active cocaine abuse, smoking habit
+- **Personal History:** None provided
+- **Family History:** None provided
+- **Physical Examination:** None provided",False,"Blood, Heart and Circulation","Blood, Heart and Circulation",Substance Use and Disorders
+PMC11546440,"- **Patient Information:** 20-year-old female
+- **Chief Complaint:** General weakness, dizziness, and brief loss of consciousness
+- **History of Present Illness:** Symptoms occurred one week postpartum after an uncomplicated vaginal delivery with epidural anesthesia. She reported persistent dizziness, chills, and abdominal and back pain but no history of seizures or significant postpartum hemorrhage.
+- **Past Medical History:** None
+- **Personal History:** None
+- **Family History:** None
+- **Physical Examination:** Vital signs were normal except for bradycardia (60 beats/min). No neurological deficits noted initially.",True,Endocrine System,Endocrine System,Pregnancy and Reproduction
+PMC11406351,"- **Patient Information**: 56-year-old woman.
+- **Chief Complaint**: Paroxysmal dizziness and right upper extremity weakness lasting several hours.
+- **History of Present Illness**: Episodes of transient right hemiparesis with upper limb predominance and dizziness.
+- **Past Medical History**: 10-year history of poorly controlled hypertension, diabetes mellitus, and hyperlipidemia. Mental illness was also noted. No history of trauma or toxic substance exposure.
+- **Personal History**: Low adherence to prescribed therapies, including insulin therapy for diabetes.
+- **Family History**: None relevant (no history of Moyamoya disease or significant cardiovascular conditions).
+- **Physical Examination**: Right hemiparesis with upper limb predominance, mild dysarthria, blood pressure of 164/81 mmHg. Normal body temperature, respiratory rate, and oxygen saturation.",False,Brain and Nerves,Brain and Nerves,Diabetes Mellitus
+PMC11631590,"- **Patient Information:** 24-year-old, gravida 1 para 0, singleton pregnancy, 34 weeks and 3 days of gestation.
+- **Chief Complaint:** Sudden nasal hemorrhage and hematuria with no apparent etiology.
+- **History of Present Illness:** 
+  - At 33 weeks and 4 days of gestation, nasal bleeding was resolved using bovine basic fibroblast gel.
+  - Recurrent hemorrhage occurred at 34 weeks and 3 days of gestation, more severe than the initial episode. No discernible bleeding sites, petechiae, abdominal pain, or vaginal bleeding were noted.
+- **Past Medical History:** None reported.
+- **Personal History:** None reported.
+- **Family History:** None reported.
+- **Physical Examination:** Unremarkable except for hemorrhage.",False,"Blood, Heart and Circulation","Blood, Heart and Circulation","Poisoning, Toxicology, Environmental Health"
+PMC11428661,"- **Patient Information:** 26-year-old male, merchandiser, with 12 pack-year smoking history.
+- **Chief Complaint:** Atypical chest pain.
+- **History of Present Illness:** Exertional chest pain and dyspnea for the past 2 years. No effort-related syncope or palpitations.
+- **Past Medical History:** None.
+- **Personal History:** Smoker, physically active.
+- **Family History:** None.
+- **Physical Examination:** Unremarkable, including vital signs.",False,"Blood, Heart and Circulation","Blood, Heart and Circulation",Genetics/Birth Defects
+PMC11603565,"- **Patient Information:** 16-year-old phenotypically female individual with a 46, XY karyotype.
+- **Chief Complaint:** Primary amenorrhea.
+- **History of Present Illness:**
+  - At age 10, underwent right-sided inguinal hernia surgery, during which a gonad (likely a testis) was misidentified as an ovary and repositioned.
+  - At age 14, sought gynecological consultation for amenorrhea. Diagnosed with Mayer-Rokitansky-Küster-Hauser (MRKH) syndrome based on ultrasonography showing uterine agenesis and presumed ovaries.
+  - At age 16, presented for further evaluation.
+- **Past Medical History:** Right-sided inguinal hernia surgery at approximately 10 years old.
+- **Personal History:** Phenotypically female, no other significant personal history reported.
+- **Family History:** Maternal aunt with primary amenorrhea, infertility due to uterine agenesis, and inguinal hernia surgery at age 12.
+- **Physical Examination:**
+  - Tanner stage Ma3P1AX0Me0 at age 16; sparse pubic hair, absent axillary hair, retracted nipples, underdeveloped areolas.
+  - Hypoplastic external genitalia with a non-virilized clitoris and a 3 cm vagina terminating in a blind pouch.
+  - No signs of virilization.",True,Male Reproductive System,Male Reproductive System,Genetics/Birth Defects
+PMC11471914,"- **Patient Information**: 66-year-old female
+- **Chief Complaint**: Lower abdominal pain for 4 months, associated with weight loss and loss of appetite.
+- **History of Present Illness**: Persistent lower abdominal pain lasting four months with concurrent weight loss and reduced appetite.
+- **Past Medical History**: Hypertension.
+- **Personal History**: None mentioned.
+- **Family History**: None reported.
+- **Physical Examination**: Not explicitly detailed.",False,Female Reproductive System,Male Reproductive System,Cancers
+PMC11426170,"- **Patient Information:** 92-year-old male with a history of chronic heart failure and hypertension, clinically diagnosed with Alzheimer's disease (AD).
+- **Chief Complaint:** Subacute cognitive deterioration.
+- **History of Present Illness:** Gradual progressive deterioration in cognitive function over two months, followed by delirium (e.g., incoherence, hallucination, disorientation) two weeks prior to admission. Eventually presented with worsening consciousness disorder.
+- **Past Medical History:** Chronic heart failure and hypertension.
+- **Personal History:** Non-smoker, no significant alcohol consumption, and no notable family history of hereditary diseases.
+- **Family History:** None.
+- **Physical Examination:** Severe consciousness impairment (Glasgow Coma Scale: E1V1M2), gross hematuria, anemia in palpebral conjunctiva.",True,Kidneys and Urinary System,Kidneys and Urinary System,
+PMC11549870,"- **Patient Information:** 39-year-old female.
+- **Chief Complaint:** Acute onset of right-sided weakness, altered sensorium, and aphasia.
+- **History of Present Illness:** Two-month history of intermittent fever and weight loss.
+- **Past Medical History:** None mentioned.
+- **Personal History:** None mentioned.
+- **Family History:** None mentioned.
+- **Physical Examination:** Glasgow Coma Score (GCS) of E4V1M5, NIH Stroke Scale Score of 16, right-sided hemiparesis (upper limb 2/5, lower limb 2/5 strength) with exaggerated deep tendon reflexes and withdrawal plantar response on the right side. No significant findings on systemic examination.",True,Brain and Nerves,Brain and Nerves,Infections
+PMC11645299,"- **Patient Information:** 22-year-old female
+- **Chief Complaint:** Pain in the upper right rear jaw area.
+- **History of Present Illness:** Pain was dull, continuous, and relieved with medication; also associated with night pain and tenderness on percussion.
+- **Past Medical History:** None provided.
+- **Personal History:** None provided.
+- **Family History:** None provided.
+- **Physical Examination:** Symptomatic tenderness during percussion.",False,Mouth and Teeth,Mouth and Teeth,
+PMC11548985,"- **Patient Information:** 39-year-old right-hand dominant male orthopedic surgeon
+- **Chief Complaint:** Pain and swelling at the left long finger A1 pulley with progressive catching and locking
+- **History of Present Illness:** A nine-month history of worsening symptoms, resistant to three corticosteroid injections, with MRI showing fluid in the flexor tendon sheath and possible A2 pulley attenuation. Recurrent symptoms persisted after initial surgery.
+- **Past Medical History:** None significant
+- **Personal History:** Denied any puncture wounds or relevant occupational/recreational exposures (e.g., marine or bird exposure)
+- **Family History:** None reported
+- **Physical Examination:** Persistent palmar swelling, clicking of the finger, blocked fist or full extension of the proximal interphalangeal joint postoperatively",False,"Bones, Joints and Muscles","Bones, Joints and Muscles",Metabolic Problems
+PMC11544075,"- **Patient Information:** 14-year-old male.
+- **Chief Complaint:** Left groin pain for two days.
+- **History of Present Illness:** Two days of colicky abdominal pain with two episodes of vomiting. No abdominal distension, feces and flatus passed normally. History of a small, spontaneously reducible left groin swelling noticed two years ago, which became tender, irreducible, and increased in size over the past two days.
+- **Past Medical History:** None.
+- **Personal History:** None.
+- **Family History:** None.
+- **Physical Examination:** Tachycardic (HR 120), normal BP, no fever. Pink conjunctiva. Soft abdomen with normal bowel sounds and no abdominal distension. A 2.5 cm x 2.5 cm tense, tender, irreducible groin swelling below and lateral to pubic tubercle, non-translucent with negative cough impulse. Normal scrotal growth and positioning of testes. Digital rectal exam was normal.",False,Digestive System,Digestive System,Injuries and Wounds
+PMC11385072,"- **Patient Information:** Toddler, thriving well, developmentally normal, fully immunized, no prior significant illness.
+- **Chief Complaint:** One day of fever, cough, cold, followed by breathing difficulty.
+- **History of Present Illness:** Presented with low-grade fever (100°F), cough, and cold. Breathing difficulty started on the same morning as admission. No history of vomiting, diarrhea, or urinary issues.
+- **Past Medical History:** Uneventful antenatal period; full-term LSCS delivery; Apgar score 9/10; thriving and developmentally normal.
+- **Personal History:** None reported.
+- **Family History:** None reported.
+- **Physical Examination:** Pulse rate of 133/min, respiratory rate of 62/min, subcostal retractions, wheezing in both lungs, fever.",False,Lungs and Breathing,Lungs and Breathing,Infections

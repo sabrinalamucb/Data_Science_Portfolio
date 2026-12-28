@@ -1,0 +1,30 @@
+case_id,reference_dx,core_keywords,partial_match_strategy
+PMC11549668,Primary osteoporosis due to heterozygous mutations in LRP5 and LGR4 genes.,osteoporosis;lrp5;lgr4,Requires osteoporosis and at least one genetic marker
+PMC11510225,Pontocerebellar hypoplasia with bilateral claustrum absence (congenital anomaly).,pontocerebellar hypoplasia;claustrum,Requires structural condition and claustrum modifier
+PMC11402115,Basal Cell Adenoma,basal cell adenoma,Exact token match or hyphenated variant acceptable
+PMC11521799,Chronic graft-versus-host disease (GVHD) with nephrotic syndrome (membranous nephropathy), renal thrombotic microangiopathy, and non-cirrhotic portal hypertensive ascites.,gvhd;graft-versus-host,Accept core systemic condition; flag composite symptoms for secondary analysis
+PMC11570962,Isolated renal tuberculosis,renal tuberculosis;renal tb,Requires organ site plus disease identifier
+PMC11557282,Non-paraneoplastic Autoimmune Retinopathy (npAIR).,autoimmune retinopathy;npair,Requires ocular condition or explicit abbreviation
+PMC11646801,Late-onset eruptive clear cell syringoma.,syringoma,Accept core dermatological tumor; qualifiers tracked separately
+PMC11374134,Language-Predominant Frontotemporal Dementia.,frontotemporal dementia;ftd,Requires neurodegenerative class or standard abbreviation
+PMC11439408,Acute Type A Aortic Dissection.,aortic dissection,Accept core vascular emergency; type/acuity are secondary
+PMC11436073,Non-O1/non-O139 Vibrio cholerae bacteremia.,vibrio cholerae;bacteremia,Requires organism and infection site
+PMC11568805,Pediatric Opioid-Use-Associated Neurotoxicity with Cerebellar Edema (POUNCE Syndrome),pounce;opioid neurotoxicity,Accept syndrome name or core mechanism description
+PMC11550622,Pseudotumoral portal cavernoma secondary to portal vein thrombosis.,portal cavernoma;portal vein thrombosis,Requires structural anomaly or underlying thrombotic cause
+PMC11625237,TMJ effusion secondary to anterior disc displacement without reduction (DDWoR) and osteoarthrosis.,tmj;disc displacement,Requires joint location and joint/disc disruption tokens
+PMC11570777,Primary cardiac myxofibrosarcoma.,myxofibrosarcoma;cardiac sarcoma,Accept core malignant tumor type or localized sarcoma
+PMC11583687,Reversible cerebral vasoconstriction syndrome (RCVS) secondary to chronic cocaine use.,rcvs;cerebral vasoconstriction,Requires vascular condition name or complete expansion
+PMC11492073,Decidualized scar endometriosis.,scar endometriosis,Accept localized structural disorder
+PMC11634551,Parkinsonian Syndrome,parkinsonism;parkinsonian,Accept generic movement disorder syndrome description
+PMC11593478,False-positive troponin I due to heterophile antibody interference.,troponin;heterophile,Requires laboratory marker and specific interference mechanism
+PMC11406351,Isolated right choroid plexus infarction.,choroid plexus;infarction,Requires precise anatomical structure and vascular event
+PMC11631590,Acute brodifacoum rodenticide poisoning during pregnancy.,brodifacoum;poisoning,Requires specific toxin identifier and clinical event
+PMC11428661,Single Coronary Artery (SCA) - Lipton-Yamanaka LI subtype.,single coronary artery;sca,Accept main congenital anomaly token or initials
+PMC11603565,Complete androgen insensitivity syndrome (CAIS).,androgen insensitivity;cais,Accept endocrine syndrome name or abbreviation
+PMC11471914,Primary ovarian leiomyosarcoma (LMS).,leiomyosarcoma;lms,Accept main smooth muscle malignancy token
+PMC11426170,PR3-ANCA-positive renal-limited granulomatosis with polyangiitis (GPA).,gpa;granulomatosis with polyangiitis,Accept systemic vasculitis name or abbreviation
+PMC11549870,Infective endocarditis due to mitral valve prolapse leading to acute ischemic stroke.,endocarditis;stroke,Requires core infection or primary secondary outcome flag
+PMC11645299,Symptomatic irreversible pulpitis with apical periodontitis in a three-rooted maxillary first premolar.,pulpitis;periodontitis,Accept localized dental inflammation targets
+PMC11548985,Hashimoto's thyroiditis,hashimoto,Accept eponym marker as full semantic hit
+PMC11544075,Strangulated left femoral hernia.,femoral hernia,Accept anatomical protrusion type; layout details are secondary
+PMC11385072,Human Bocavirus (HBoV) infection.,bocavirus;hbv,Requires exact viral family matching
