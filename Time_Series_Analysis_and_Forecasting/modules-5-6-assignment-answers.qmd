@@ -1,0 +1,1037 @@
+---
+title: "Assignment 3 — Modules 5–6: Unit Roots, Seasonal ARIMA, and the Box–Jenkins Workflow"
+subtitle: "Applied Time Series Analysis and Forecasting (W271)"
+author: "Prof. Majid Makinayeri"
+format:
+  pdf:
+    toc: true
+    toc-depth: 2
+    fig-align: center
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Submission
+
+Submit one PDF containing all derivations, code, tables, figures, and written responses. Also submit
+the `.qmd` file used to produce the PDF.
+
+| Question | Points |
+|---|---:|
+| Analytical Question 1 | 12 |
+| Analytical Question 2 | 12 |
+| Simulation Question 3 | 18 |
+| Empirical Question 4 | 58 |
+| **Total** | **100** |
+
+## Analytical Question 1 (12 points)
+
+*From an AR(2) model to the augmented Dickey–Fuller regression*
+
+The Dickey–Fuller approach rewrites an autoregression so that the unit-root restriction appears as
+one coefficient on the lagged level. Begin with an AR(1):
+
+$$
+x_t=\phi x_{t-1}+\varepsilon_t.
+$$
+
+Subtracting $x_{t-1}$ from both sides gives
+
+$$
+\Delta x_t=(\phi-1)x_{t-1}+\varepsilon_t
+           =\gamma x_{t-1}+\varepsilon_t,
+\qquad \gamma=\phi-1.
+$$
+
+Thus, testing the AR(1) unit-root hypothesis $H_0:\phi=1$ is equivalent to testing
+$H_0:\gamma=0$. For a higher-order AR model, lagged differences are added to represent its
+short-run dynamics and to leave an approximately white-noise error. This produces the
+**augmented** Dickey–Fuller regression.
+
+Consider the AR(2) process
+
+$$
+x_t=d_t+\phi_1x_{t-1}+\phi_2x_{t-2}+\varepsilon_t,
+\qquad
+\varepsilon_t\sim WN(0,\sigma^2),
+$$
+
+where $d_t$ contains any deterministic terms included in the model.
+
+### (a) Rewrite the AR(2) in ADF form (4 points)
+
+Begin with $d_t=0$. Subtract $x_{t-1}$ from both sides and use
+$x_{t-2}=x_{t-1}-\Delta x_{t-1}$ to show that the model can be written as
+
+$$
+\Delta x_t=\gamma x_{t-1}+\psi_1\Delta x_{t-1}+\varepsilon_t.
+$$
+
+1. Derive $\gamma$ and $\psi_1$ in terms of $\phi_1$ and $\phi_2$.
+
+$x_t-x_{t-1}=\phi_1 x_{t-1}+\phi_2 x_{t-2}+\varepsilon_t-x_{t-1}$
+
+$\Delta x_t=(\phi_1-1) x_{t-1}+\phi_2 x_{t-2}+\varepsilon_t$ and since $x_{t-2}=x_{t-1}-\Delta x_{t-1}$ it gets substituted in for $x_{t-2}$ and becomes
+
+$\Delta x_t=(\phi_1+\phi_2-1) x_{t-1}-\phi_2\Delta x_{t-1}+\varepsilon_t$ and since $\gamma = \phi_1+\phi_2-1$ and $\psi_1 = -\phi_2$, it gets simplified to
+
+$\Delta x_t=\gamma x_{t-1}+\psi_1\Delta x_{t-1}+\varepsilon_t.$
+
+2. Explain the distinct roles of $x_{t-1}$ and $\Delta x_{t-1}$ in this regression.
+
+The $x_{t-1}$ represents the long-run behavior and testing properties of the series. The $\gamma$ part of it determines if the series is stationary ($\gamma < 0$) or is non-stationary and has a unit root ($\gamma$ = 0).
+
+The $\Delta x_{t-1}$ shows the short-run serial correlation that's specific to higher order AR processes. It accounts for short-run variations but doesn't affect the long-run stationarity test.
+
+3. Explain why the lagged difference is included even though the unit-root hypothesis concerns the coefficient on the lagged level.
+
+The lagged difference is included as it ensures that the error term is mostly comprised of white noise. If it wasn't included and the test was run, the lagged difference would be included in the error term and the errors would be autocorrelated. The autocorrelation would violate the condition that the error term is from white noise and consequently the test results could be inaccurate.
+
+### (b) Connect the regression to a unit root (3 points)
+
+Starting from the AR(2) model:
+
+1. Write the model in backshift form and derive its AR polynomial $\Phi(z)$.
+
+$x_t=\phi_1 x_{t-1}+\phi_2 x_{t-2}+\varepsilon_t$ becomes
+
+$x_t=\phi_1 Bx_t+\phi_2 B^2x_t+\varepsilon_t$ and rearranging it in its backshift form, it becomes
+
+$x_t-x_t(\phi_1 B+\phi_2 B^2)=\varepsilon_t$ and further simplifies to
+
+$x_t(1-\phi_1 B-\phi_2 B^2)=\varepsilon_t$
+
+To derive the AR polynomial, we take only the lag operator polynomial and B is replaced with z and the equation becomes:
+
+$\Phi(z) = 1-\phi_1 z-\phi_2 z^2$
+
+2. Evaluate $\Phi(1)$ and express the result in terms of $\gamma$ from part (a).
+
+$\Phi(1) = 1-\phi_1(1)-\phi_2(1)^2$
+
+$\Phi(1) = 1-\phi_1-\phi_2$ and since $\gamma = \phi_1+\phi_2-1$ it can be rearranged to
+
+$-\gamma = -\phi_1-\phi_2+1$ which is equal to $\Phi(1) = 1-\phi_1-\phi_2$ so
+
+$\Phi(1) = -\gamma$
+
+3. Use the result to explain why $H_0:\gamma=0$ corresponds to a unit root.
+
+Having a unit root is defined as when z = 1 then $\Phi(1) = 0$ and from above, we solved for $\Phi(1)$ which is $\Phi(1) = -\gamma$ so in this case where $\gamma=0$, we plug it into the equation and we get $\Phi(1) = -(0)$ which becomes $\Phi(1) = 0$ and satisfies the definition of having a unit root.
+
+### (c) Deterministic specifications (5 points)
+
+Part (a) isolates the AR coefficients by beginning with $d_t=0$. Adding a constant, trend, or break term does not change the coefficient mapping
+
+$$
+\gamma=\phi_1+\phi_2-1,
+\qquad
+\psi_1=-\phi_2.
+$$
+
+The deterministic terms simply enter the rewritten ADF regression alongside the lagged level and lagged difference. What changes is the alternative hypothesis, the interpretation of the model, and the appropriate Dickey–Fuller critical value. Consider the following four specifications:
+
+1. no deterministic terms;
+2. a constant;
+3. a constant and linear trend;
+4. a constant and linear trend with a known break date $T_B$.
+
+For the break specification, define
+
+$$
+DU_t=\mathbf{1}(t>T_B)
+\qquad\text{(break in the constant)},
+$$
+
+$$
+DT_t=(t-T_B)\mathbf{1}(t>T_B)
+\qquad\text{(break in the trend)}.
+$$
+
+Complete the table below. Write the ADF regression in full and describe the stationary alternative against which the unit-root null is being tested.
+
+\begingroup\small
+
+| Specification | ADF regression | Stationary alternative |
+|---|---|---|
+| No deterministic terms | $\Delta x_t=\gamma x_{t-1}+\psi_1\Delta x_{t-1}+\varepsilon_t$ | Stationary around zero |
+| Constant | $\Delta x_t=\alpha + \gamma x_{t-1}+\psi_1\Delta x_{t-1}+\varepsilon_t$ | Stationary around a non-zero mean |
+| Constant + trend | $\Delta x_t=\alpha + \beta_1t + \gamma x_{t-1}+\psi_1\Delta x_{t-1}+\varepsilon_t$ | Stationary around a deterministic trend |
+| Constant + trend + $DU_t$ and $DT_t$ | $\Delta x_t=\alpha + \beta_1t + \theta DU_t+ \gamma^* DT_t + \gamma x_{t-1}+\psi_1\Delta x_{t-1}+\varepsilon_t$  | Stationary around a deterministic trend with a structural break in the level and trend growth rate |
+
+\endgroup
+
+Then answer:
+
+1. Why are “with an intercept” and “with drift” not two separate standard ADF specifications? In what sense is the constant interpreted as drift under the unit-root null?
+
+“With an intercept” and “with drift” aren't two separate standard ADF specifications because they both have the same regression equation and so the difference is only based on interpretation which depends on whether the null hypothesis or alternative hypothesis is true. Under the null hypothesis, the constant is interpreted as drift under the unit-root null as $\gamma = 0$ under the null so the regression becomes $\Delta x_t=\alpha +\psi_1\Delta x_{t-1}+\varepsilon_t$ and $x_t$ adds $\alpha$ at every time step which causes the constant to be treated as a deterministic drift term.   
+
+2. Which coefficients from part (a) remain unchanged when deterministic terms are added?
+
+ 
+
+---
+
+## Analytical Question 2 (12 points)
+
+*Seasonal representation, parameter redundancy, and stability*
+
+Consider the following two seasonal processes:
+
+$$
+\begin{aligned}
+\text{Model A:}\qquad
+y_t={}&2+\frac14y_{t-1}+\frac19y_{t-12}-\frac1{36}y_{t-13}
+      +w_t+\frac12w_{t-1},\\[4pt]
+\text{Model B:}\qquad
+y_t={}&\frac32y_{t-1}-\frac12y_{t-2}+y_{t-12}
+      -\frac32y_{t-13}+\frac12y_{t-14}
+      +w_t-\frac14w_{t-1}-\frac18w_{t-2}.
+\end{aligned}
+$$
+
+where $\{w_t\}\sim WN(0,1)$. Both series are monthly, so their seasonal period is $s=12$.
+
+An ARMA representation is **parametrically redundant** when the same polynomial factor appears on
+both the AR and MA sides. For example,
+
+$$
+(1-0.5B)y_t=(1-0.5B)w_t
+$$
+
+reduces to $y_t=w_t$ after the common factor is cancelled. The unreduced equation appears to be an
+ARMA model even though the process is only white noise. Common factors are therefore removed so
+that the model has its simplest form and its AR and MA parameters are separately identified.
+
+### (a) Representation and parameter redundancy (4 points)
+
+For each model:
+
+1. Write the equation in factored backshift form and identify its
+   seasonal period $s$.
+   
+   Model A: $y_t=2+\frac14y_{t-1}+\frac19y_{t-12}-\frac1{36}y_{t-13}+w_t+\frac12w_{t-1}$
+            $y_t-\frac14By_t-\frac19B^{12}y_t+\frac1{36}B^{13}y_t=2+w_t+\frac12Bw_t$
+            $y_t(1-\frac14B-\frac19B^{12}+\frac1{36}B^{13})=2+w_t(1+\frac12B)$
+            $y_t(1-\frac14B)(1-\frac19B^{12})=2+w_t(1+\frac12B)$
+            
+  Its seasonal period is s = 12.
+  
+   Model B: $y_t=\frac32y_{t-1}-\frac12y_{t-2}+y_{t-12}-\frac32y_{t-13}+\frac12y_{t-14}+w_t-\frac14w_{t-1}-\frac18w_{t-2}$
+            $y_t-\frac32By_t+\frac12B^2y_t-B^{12}y_t+\frac32B^{13}y_t-\frac12B^{14}y_t=w_t-\frac14Bw_t-\frac18B^2w_t$
+            $y_t(1-\frac32B+\frac12B^2-B^{12}+\frac32B^{13}-\frac12B^{14})=w_t(1-\frac14B-\frac18B^2)$
+            $y_t[(1-\frac32B+\frac12B^2)-B^{12}(1-\frac32+\frac12B^2)]=w_t(1-\frac14B-\frac18B^2)$
+            $y_t[(1-B^{12})(1-\frac32B+\frac12B^2)]=w_t(1-\frac14B-\frac18B^2)$
+            $y_t[(1-B^{12})(1-B)(1-\frac12B)]=w_t[(1+\frac14B)(1-\frac12B)]$
+            Its seasonal period is also s = 12.
+   
+2. Write the AR and MA polynomials and determine whether the displayed representation is
+   parametrically redundant. If it is, write the reduced representation.
+   
+   Model A: AR polynomial = $\Phi(z) =(1-\frac14z)(1-\frac19z^{12})$
+                          Root = $\Phi(z)= 0 = (1-\frac14z)(1-\frac19z^{12})$
+                               = $0=1-\frac14z$ and $0 = 1-\frac19z^{12}$
+                               so $4 = z$ and $9^\frac{1}{12} = z$ 
+            MA polynomial = $\Theta(z) = (1+\frac12z)$
+                          Root = $\Theta(z)= 0 = (1+\frac12z)$
+                               = $0 = (1+\frac12z)$
+                               = $-2 = z$
+                          
+  The displayed representation isn't parametrically redundant as their roots are different so they do not have common roots.
+  
+   Model B: AR polynomial = $\Phi(z) = (1-z^{12})(1-z)(1-\frac12z)$
+            MA polynomial = $\Theta(z) = (1+\frac14z)(1-\frac12z)$
+            
+  The displayed representation is parametrically redundant as they have a common $(1-\frac12z)$ term so they share a root where z = 2.
+  
+  Removing the shared term gives :$y_t[(1-B^{12})(1-B)]=w_t[(1+\frac14B)]$
+  Expanding it gives: $y_t[(1-B-B^{12}-B^{13})]=w_t+\frac14Bw_t$
+                      $y_t=y_{t-1}+y_{t-12}-y_{t-13}+w_t+\frac14w_{t-1}$
+  
+### (b) Stationarity, invertibility, and model identification (5 points)
+
+For each model, use the reduced representation obtained in part (a):
+
+1. Identify the roots of the AR and MA polynomials and use them to assess stationarity and
+   invertibility.
+   
+   Model A: As seen above, we identified the AR polynomial root as $z = 4$ and  $z =9^\frac{1}{12} \approx 1.2009$ and the MA root as $z =-2$. Since the AR roots are greater than 1, they lie outside of the unit circle and so the model is stationary. For the MA root, the absolute value of it is 2 so it lies outside of the unit circle and the model is invertible.
+   
+   Model B: Not including the redundant term, the AR terms are $(1-z^{12})$ and $(1-z)$ so when setting them equal to zero and solving for the root, the roots are $z=1$ and $z = e^{i2\pi k}, k=0, 1, ..., 11$ so at one point, $z=1$ as well at k = 0 so the AR roots are equal to 1 which means they are within the unit circle so the model is non-stationary. For the MA root, not including the rendundant term, the MA polynomial include $(1+\frac14z)$ so after setting it to zero and solving for the root, the root is $z=-4$ and the absolute value of it is 4 which lies outside of the unit circle so the model is invertible.
+   
+2. If unit roots are present, distinguish ordinary unit roots from seasonal unit roots.
+
+There is no unit root for Model A but for Model B, there is an ordinary unit root at $z=1$ which and a seasonal unit root from the $(1-B^{12})$ term.
+
+3. Identify the process as an $\operatorname{ARIMA}(p,d,q)(P,D,Q)_s$ model.
+
+Model A: $\operatorname{ARIMA}(1,0,1)(1,0,0)_{12}$ as it is a stationary seasonal process with non-seasonal AR(1), seasonal AR(1), and non-seasonal MA(1) components.
+
+Model B: $\operatorname{ARIMA}(0,1,1)(0,1,0)_{12}$ as it has one order of ordinary differencing and one order of seasonal differencing, as well as a non-seasonal MA(1) error component.
+
+### (c) Unconditional mean (3 points)
+
+Compute the unconditional mean for each stationary level process. If a level process is nonstationary, explain why a time-invariant unconditional mean is not reported.
+
+Model A: Since it is stationary, we solve for the unconditional mean:
+         $y_t(1-\frac14B)(1-\frac19B^{12})=2+w_t(1+\frac12B)$
+         $y_t-\frac14y_{t-1}-\frac19y_{t-12}+\frac1{36}y_{t-13}=2+w_t+\frac12Bw_{t-1})$
+         with $E[y_t] = E[y_{t-1}] = E[y_{t-12}] = E[y_{t-13}] = \mu$ and $E[w_t] = E[w_{t-1}]=0$, after substitution, the equation becomes:
+         $\mu-\frac14\mu-\frac19\mu+\frac1{36}\mu=2+0+\frac12(0)$ and simplifies to
+         $\frac{36}{36}\mu-\frac{9}{36}\mu-\frac{4}{36}\mu+\frac1{36}\mu=2$
+         $\frac{24}{36}\mu=2$ and solving for $\mu$, $\mu = 3$ so the unconditional mean for Model A is 3.
+         
+Model B: Since it is nonstationary, a time-invariant unconditional mean is not reported because the series' variance approaches infinity as time increases and at any timepoint, the series depends on its initial condition and the shocks it has accumulated up to that point so a time-invariant unconditional mean would not be logically applicable as it would not accurately describe the behavior of the series.
+         
+
+---
+
+## Simulation Question 3 (18 points)
+
+*Power and sample size in the augmented Dickey–Fuller test*
+
+The goal of this question is to show why a unit-root conclusion cannot be based on a reported test statistic alone. The ADF test has low power when a stationary process is close to a unit root, because its sample behavior can look very similar to that of a genuine random walk. **In the ADF test, power is the probability of correctly rejecting the unit-root null when the true process is stationary.** A larger sample usually helps the test distinguish the two.
+
+You may use base R for simulation and `urca` for the ADF tests. Whenever AIC selects the ADF lag, report the maximum lag it was allowed to consider.
+
+All simulation code for Question 3 is provided in **Appendix A**. The appendix contains the
+reusable functions, **A.2 Example of the simulation procedure**, and **A.3 How to adapt the example code for the assigned experiment**.
+
+For the assigned experiment below, begin with `set.seed(271)` and set it only once.
+
+### Low power near a unit root (18 points)
+
+Simulate
+
+$$
+x_t=\phi x_{t-1}+\varepsilon_t,
+\qquad
+\varepsilon_t\overset{\mathrm{iid}}{\sim}N(0,1),
+$$
+
+for $\phi\in\{0.80,0.95,0.99,1.00\}$. Use $N=500$ replications at both $T=100$ and
+$T=500$. For $\phi<1$, initialize the process from its stationary distribution. For $\phi=1$, start from $x_0=0$ and generate the random walk recursively rather than passing a nonstationary model to `arima.sim`.
+
+In every replication, run an ADF test with a constant and no trend. Allow a maximum of eight
+augmentation lags and select among them by AIC. Record rejection of the unit-root null at the 5% level.
+
+1. Tabulate the rejection rates and plot the ADF rejection rate against $\phi$, with one line for each sample size.
+
+```{r}
+library(urca)
+
+# AR(1), including the random-walk case phi = 1.
+simulate_ar1 <- function(phi, T) {
+  if (phi == 1) {
+    return(cumsum(rnorm(T)))
+  }
+
+  x <- numeric(T)
+  x[1] <- rnorm(1, sd = sqrt(1 / (1 - phi^2)))
+
+  for (t in 2:T) {
+    x[t] <- phi * x[t - 1] + rnorm(1)
+  }
+
+  x
+}
+
+# Fit one ADF regression. type is "none", "drift", or "trend".
+fit_adf <- function(x, type = "drift", max_lag = 4,
+                    lag_rule = "AIC") {
+  ur.df(
+    x,
+    type = type,
+    lags = max_lag,
+    selectlags = lag_rule
+  )
+}
+
+# Return TRUE when the ADF statistic rejects the unit-root null at 5%.
+adf_reject <- function(x, type = "drift", max_lag = 4,
+                       lag_rule = "AIC") {
+  fit <- fit_adf(x, type, max_lag, lag_rule)
+  tau <- switch(type,
+    none  = "tau1",
+    drift = "tau2",
+    trend = "tau3"
+  )
+
+  statistic <- as.numeric(fit@teststat[1, tau])
+  critical_value <- as.numeric(fit@cval[tau, "5pct"])
+  statistic < critical_value
+}
+
+# Generate and retain N simulated samples.
+make_samples <- function(N, generate_one) {
+  replicate(N, generate_one(), simplify = FALSE)
+}
+
+# Apply one ADF specification to a stored set of samples.
+rejection_rate <- function(samples, type = "drift", max_lag = 4,
+                           lag_rule = "AIC") {
+  rejected <- vapply(
+    samples,
+    adf_reject,
+    logical(1),
+    type = type,
+    max_lag = max_lag,
+    lag_rule = lag_rule
+  )
+
+  mean(rejected)
+}
+```
+
+
+```{r}
+#Record the rejections
+set.seed(271)
+
+#Set Parameters
+phi_values <- c(0.80, 0.95, 0.99, 1.00)
+T_values   <- c(100, 500)
+N_reps     <- 500
+
+results_matrix <- matrix(NA, nrow = length(T_values), ncol = length(phi_values),
+                         dimnames = list(paste0("T = ", T_values), paste0("phi = ", phi_values)))
+
+for (T_idx in seq_along(T_values)) {
+  current_T <- T_values[T_idx]
+  for (phi_idx in seq_along(phi_values)) {
+    current_phi <- phi_values[phi_idx]
+    
+    sim_samples <- make_samples(
+      N = N_reps,
+      generate_one = function() simulate_ar1(phi = current_phi, T = current_T)
+    )
+    
+    rate <- rejection_rate(sim_samples, type = "drift", max_lag = 8, lag_rule = "AIC")
+    results_matrix[T_idx, phi_idx] <- rate
+  }
+}
+
+print("Rejection Rates")
+print(results_matrix)
+```
+
+```{r}
+#Plot the ADF rejection rate against phi
+plot(
+  x = phi_values, 
+  y = results_matrix[1, ], 
+  type = "b", col = "blue", pch = 16, lwd = 2,
+  ylim = c(0, 1), 
+  xlab = "Phi", ylab = "ADF Rejection Rate",
+  main = "ADF Test Rejection Rate vs. Phi"
+)
+
+lines(x = phi_values, y = results_matrix[2, ], type = "b", col = "red", pch = 17, lwd = 2)
+
+grid()
+legend("topright", legend = c("T = 100", "T = 500"), col = c("blue", "red"), pch = c(16, 17), lwd = 2)
+```
+
+
+2. For $\phi<1$, interpret the rejection rate as power. For $\phi=1$, interpret it as size.
+
+For when $\phi<1$ and the rejection rate is interpreted as power, which is the probability that the test correctly rejects a false null hypothesis. Because $\phi \in \{0.80, 0.95, 0.99\}$ represents stationary processes, a rejection means the test correctly concluded that the series is stationary.
+
+As for when $\phi=1$ and the rejection rate is interpreted as size, which is the probability of rejecting the null hypothesis when it is true meaning that the null hypothesis of a unit root is true. The sizes, which are 6.0% for T=100 and 4.8% for T=500, sit around the 5% significance level, demonstrating that the test is correctly calibrated.
+
+3. Explain why failure to reject at $\phi=0.99$ is not strong evidence that the process truly has a unit root, particularly when $T=100$.
+
+Failing to reject the null hypothesis at $\phi=0.99$ is not strong evidence that the process contains a true unit root because when a stationary process is highly persistent, meaning that $\phi$ is very close to 1, it mimics the visual and statistical properties of a real random walk over short horizons. Particularly at T = 100, the test only rejects the null 5.0% of the time, meaning it fails to detect stationarity 95.0% of the time. Even when the sample size increases to T = 500, the power only increases up to 11.8% (when $\phi = 0.99$). The ADF test can't tell a real unit root, where $\phi = 1$, and a highly persistent stationary process, where $\phi = 0.99$, apart unless there is a lot of data.
+
+4. The ADF and KPSS tests use opposite null hypotheses: the ADF null is a unit root, whereas the KPSS null is stationarity. Explain briefly why the two tests are commonly reported together.
+
+The two tests are commonly reported together so that the results of each test can confirm the other test's results as well as examine if each tests findings have discrepancies against the other result and explore what this discrepancy may be. For example, a series may have a structural break and if only one test was run, the results could be misleading and it may not be known but if both tests are run then the results would reveal the mismatch and the discrepancy could be explored leading to the discovery of a structural break.
+
+For the code and implementation guidance, see **Appendix A.3: How to adapt the example code for
+the assigned experiment**.
+
+---
+
+## Empirical Question 4 (58 points)
+
+*Report from the Point of View of 1997: a Box–Jenkins forecast of the Keeling Curve*
+
+Question 4 begins a multi-model forecasting exercise that continues in the next assignment. Use observations through December 1997 to identify, estimate, diagnose, and freeze one finalized SARIMA model. After its forecasts have been saved, use the post-1997 observations only to evaluate the frozen forecasts. In the next assignment, time-series regression, ETS, and Prophet will be estimated using the same 1959--1997 information set and evaluated over the same horizons.
+
+In 1958, Charles David Keeling began continuous monitoring of atmospheric carbon dioxide at the Mauna Loa Observatory in Hawaii. The resulting series displays a pronounced annual cycle together with a persistent long-run increase and is now known as the **Keeling Curve**.
+
+Begin as an analyst in early 1998. Complete all transformation, differencing, model selection, and diagnostic decisions before opening the post-1997 data. Then move to the point of view of the present and examine how forecast accuracy changes as the horizon lengthens. The later observations must not be used to revise the finalized SARIMA model.
+
+Load the historical monthly series as follows:
+
+```r
+library(fpp3)
+
+data("co2", package = "datasets")
+
+co2_1997 <- tibble::tibble(
+  Month = tsibble::yearmonth(seq.Date(
+    from = as.Date("1959-01-01"),
+    by = "month",
+    length.out = length(co2)
+  )),
+  CO2 = as.numeric(co2)
+) |>
+  tsibble::as_tsibble(index = Month)
+```
+
+```{r}
+library(fpp3)
+
+data("co2", package = "datasets")
+
+co2_1997 <- tibble::tibble(
+  Month = tsibble::yearmonth(seq.Date(
+    from = as.Date("1959-01-01"),
+    by = "month",
+    length.out = length(co2)
+  )),
+  CO2 = as.numeric(co2)
+) |>
+  tsibble::as_tsibble(index = Month)
+```
+
+The analysis must follow the Box–Jenkins sequence: **identification, estimation, diagnostic
+checking, forecasting, and out-of-sample evaluation**.
+
+### (a) Initial plots and transformation (8 points)
+
+1. Plot the monthly CO2 series through December 1997 and construct a monthly seasonal plot. Describe the long-run movement, the recurring annual pattern, and whether the magnitude of the variation changes as the level rises.
+
+```{r}
+#monthly CO2 series
+co2_1997 |> 
+  autoplot(CO2) +
+  labs(
+    title = "CO2 Levels at Mauna Loa from 1959-1997",
+    x = "Year", 
+    y = "CO2 Concentration (ppm)"
+  )
+```
+
+
+```{r}
+#monthly seasonal
+co2_1997 |> 
+  gg_season(CO2, labels = "both") +
+  labs(
+    title = "Seasonal Plot of Monthly CO2 Concentrations",
+    x = "Month", 
+    y = "CO2 Concentration (ppm)"
+  )
+```
+
+There is an upward trend as the year increases with the CO2 levels starting around 315 in 1959 then gradually increasing up to 367 near towards the end at 1997. There is also a seasonal trend where the CO2 peaks each year in the spring/summer (May/June) then decreases and reaches its minimum around the wintertime (November/December) and then increases towards its spring/summer maximum. The magnitude of the variation does not seem to change as the CO2 levels rise as the curve stays around the same size and the amplitude is about the same year-to-year.
+
+2. Based on the plots, decide whether to model CO2 in levels or apply a transformation. State and briefly justify your choice. Define $z_t$ as the selected scale and use it consistently throughout the remaining analysis.
+
+The CO2 should be modeled in levels as transformations are used when the variance changes/there is heteroskedascity but in this case, the variation does not so a transformation would not be necessary and would add unnecessary complications.
+
+As a result, $z_t = CO_{2,t}$ 
+
+Figures must be readable without inspecting the code, and every figure must be interpreted in the text.
+
+### (b) Identification and differencing (15 points)
+
+Use only the 1959--1997 series on the scale selected in part (a).
+
+1. Examine the time plot, ACF, and PACF of $z_t$ and determine the seasonal differencing order $D$. Explain the evidence of trend and annual seasonal persistence, including any persistent ACF spikes at lags $12,24,36,\ldots$. As a cross-check, apply the FPP3 feature `unitroot_nsdiffs()` using `features(z, unitroot_nsdiffs)`. Because the data form a monthly tsibble, the seasonal period is 12. Justify the final choice using both the plots and the feature output. If $D=1$, apply the seasonal difference $(1-B^{12})z_t$ before deciding whether an ordinary difference is also needed.
+
+```{r}
+co2_1997 |> 
+  mutate(z = CO2) |> 
+  gg_tsdisplay(z, plot_type = "partial") +
+  labs(title = "Time Plot, ACF, and PACF of z_t")
+```
+
+The time plot of the raw level series $z_{t}$ displays a continuous upward trend along with highly regular seasonal waves. The ACF plot decreases in an extremely slow and linear manner, which is indicative of a non-stationary trend. There are small local recurring peaks at the seasonal frequencies lags 12 and 24. These observations provide evidence of strong annual seasonal persistence.
+
+```{r}
+co2_1997 |> 
+  mutate(z = CO2) |> 
+  features(z, unitroot_nsdiffs)
+```
+
+The `unitroot_nsdiffs()` feature cross-check gives a value of 1. Based on both the persistent seasonal local peaks in the ACF and the recommendation of the feature test, the seasonal differencing order is determined to be $D=1$. As a result, the seasonal difference $(1-B^{12})z_t$ is applied to remove this annual cycle.
+
+2. Determine the ordinary differencing order $d$ using the time plot and ACF/PACF after any seasonal difference, together with appropriately specified ADF and KPSS tests. Report both null hypotheses and interpret agreement or disagreement between the tests.
+
+```{r}
+co2_sds <- co2_1997 |> 
+  mutate(sds_z = difference(CO2, 12))
+
+co2_sds |> 
+  filter(!is.na(sds_z)) |> 
+  gg_tsdisplay(sds_z, plot_type = "partial") +
+  labs(title = "Time Plot, ACF, and PACF of the Seasonally Differenced Series")
+```
+
+After applying the seasonal difference, the annual cycle has been removed, as seen in the time plot, but the series still has a clear increasing trend. Its ACF remains generally positive and decays very slowly over successive lags, suggesting that the series is still non-stationary.
+
+```{r}
+library(tseries)
+sds_vector <- co2_sds$sds_z[!is.na(co2_sds$sds_z)]
+#ADF Test
+adf_res <- tseries::adf.test(sds_vector, alternative = "stationary")
+print(adf_res$p.value)
+```
+
+
+```{r}
+#KPSS Test
+kpss_res <- tseries::kpss.test(sds_vector, null = "Trend")
+print(kpss_res$p.value)
+```
+
+To confirm the nonstationarity suggested by the time plot and ACF/PACF, a ADF and KPSS tests is conducted. The null hypothesis for the ADF test is that there is a unit root, or in other words the series is non-stationary, while the null for the KPSS is that there is stationarity in the series. The results from the ADF test gives a warning that the p-value is less than 0.01 so at the $\alpha = 0.05$, we reject the null hypothesis that the series is nonstationary. As for the results from the KPSS test, it shows that the p-value is 0.0281 so at the $\alpha = 0.05$, we reject the null hypothesis that the series is stationary. Both these conclusions disagree with each other and have conflicting evidence. The ADF test rejects a pure stochastic random walk, while at the same time,the KPSS test rejects standard stationarity. This discrepancy can arise because the slope of atmospheric CO2 acts as a non-linear, shifting deterministic trend, which violates the linear assumption of the KPSS null. Since the series has an unstable, non-linear deterministic trend, it can't be modeled directly so an ordinary differencing order of $d=1$ must be applied.
+
+3. Plot the final differenced series and its ACF/PACF. State the selected values of $d$ and $D$ and explain why the result is suitable for stationary ARMA modeling without obvious overdifferencing.
+
+```{r}
+co2_final <- co2_sds |> 
+  mutate(final_z = difference(sds_z, 1))
+
+co2_final |> 
+  filter(!is.na(final_z)) |> 
+  gg_tsdisplay(final_z, plot_type = "partial") +
+  labs(title = "Time Plot, ACF, and PACF of the Final Differenced Series")
+
+```
+
+The selected values for $d=1$ and $D = 1$ so the modeled process is as $[(1-B)(1-B^{12})z_{t}=\Delta \Delta _{12}z_{t}$. Plotting the double-differenced series $\Delta \Delta_{12} z_t$ shows that it is suitable for ARMA estimation without showing signs of overdifferencing as the stationary mean and variance in this final time plot doesn't have long-run drifts or yearly waves anymore but instead, oscillates continuously around a constant mean of zero with a stable variance across the series. Additionally, for the ACF and PACF plots, the slow linear decline from the raw levels is no longer present. The correlations drop to zero immediately after a few low-order lags, matching the required behavior of a stationary ARMA framework. Finally, for overdifferencing, it typically has a huge negative autocorrelation at lag 1 and an inflation in overall residual variance. However, for the final ACF plot, the lag 1 autocorrelation is only around -0.3, and the seasonal lag 12 autocorrelation is clean and bounded. This shows that the true short-run and seasonal dynamics have been correctly isolated rather than corrupted by an unnecessary extra difference.
+
+### (c) SARIMA selection, diagnostics, and finalization (15 points)
+
+1. From the final ACF and PACF, propose one plausible $\operatorname{ARIMA}(p,d,q)(P,D,Q)_{12}$ specification. Explain how the suggested nonseasonal and seasonal orders follow from the observed patterns. Do **not** fit this proposed model.
+
+From the final ACF and PACF, $\operatorname{ARIMA}(0,1,1)(0,1,1)_{12}$ is a plausible specification. For the non-seasonal component $(p, d, q)$, $d = 1$ was already determined above. For the lower-order lags of the ACF and PACF panels, there is a statistically significant negative spike at lag 1 in the ACF, while the PACF shows a smoother exponential decay over lags 1, 2, and 3. According to Box-Jenkins guidelines, a single prominent ACF spike that cuts off immediately indicates a non-seasonal moving average of order one (MA(1)). Therefore, a logical guess for the non-seasonal structure is $(0,1,1)$. 
+As for the seasonal component $(P, D, Q)_{12}$, $(D = 1)$ was already determined above. Additionally, upon inspecting the seasonal multiples (12 and 24), there is a deep negative spike at lag 12 in the ACF but the seasonal multiples at lag 24 stays within the confidence intervals. The sudden drop at the seasonal period is a typical indicator of a seasonal moving average of order one (SMA(1)). Therefore, a logical guess for the seasonal structure is $(0,1,1)_{12}$. Together, these components form a $\operatorname{ARIMA}(0,1,1)(0,1,1)_{12}$ specification.
+
+2. Fit one automatically selected model using `fable::ARIMA()` on $z_t$. Constrain $d$ and $D$ to the values justified in part (b), allow the function to search over the remaining orders, and use AICc as the selection criterion. Report the selected specification and compare its orders with the specification you proposed from the ACF/PACF.
+
+```{r}
+co2_fit_set <- co2_1997 |> 
+  mutate(z = CO2)
+
+fit_automated <- co2_fit_set |>
+  model(
+    auto_sarima = ARIMA(z ~ pdq(d = 1) + PDQ(D = 1, period = 12))
+  )
+```
+
+```{r}
+report(fit_automated)
+```
+
+The selected specification is $\operatorname{ARIMA}(1,1,1)(1,1,2)_{12}$. Compared to the proposed specification above, this selected specification adds a non-seasonal AR(1) component while for the seasonal side, the algorithm expands the proposed SMA(1) structure by adding a SAR(1) term and an extra SMA(2) lag.
+
+3. Diagnose the automatically selected model using the residual time plot, residual ACF, and a Ljung–Box test with an appropriate lag and degrees-of-freedom adjustment. If the diagnostics indicate meaningful residual serial correlation, make a parsimonious revision supported by the residual ACF, refit the model, and repeat the diagnostics. Report any revisions and identify the finalized model.
+
+```{r}
+fit_automated |> 
+  gg_tsresiduals() +
+  labs(title = "Diagnostics for the Automated SARIMA Model")
+```
+
+```{r}
+#Ljung-Box Test
+fit_automated |>
+  augment() |>
+  features(.innov, ljung_box, lag = 24, dof = 5)
+```
+
+The plot at the top for the residuals shows that the residuals vary randomly around an average of zero with constant variance across throughout the timeframe. Additionally, the histogram at the bottom right shows a normal distribution of the residuals so combined with the residual plot at the top, these observations confirm the stabilization of the mean. As for the ACF plot, most of the autocorrelation bars are within the confidence interval meaning that most of the residuals behave like white-noise. Lastly, for the Ljung-Box test, the null hypothesis treats the residuals as white noise. The test's p-value is 0.442 and at the $\alpha=0.05$ level, we fail to reject the null so the test indicates that the residuals are white noise. The diagnostics do not indicate meaningful residual serial correlation, so no parsimonious revision is needed.
+
+### (d) Frozen forecast and horizon-dependent evaluation (20 points)
+
+1. Using the finalized SARIMA model from part (c), estimated through December 1997, produce monthly forecasts over the complete post-1997 evaluation period, including 80% and 95% prediction intervals. Produce seasonal-naive forecasts from the same origin as the benchmark.
+
+```{r}
+h_horizon <- 12 * 28 
+
+fit_models <- co2_fit_set |>
+  model(
+    SARIMA = ARIMA(z ~ pdq(1, 1, 1) + PDQ(1, 1, 2, period = 12)),
+    SNAIVE = SNAIVE(z)
+  )
+
+```
+
+
+```{r}
+fc_table <- fit_models |>
+  forecast(h = h_horizon)
+fc_table |> 
+  filter(.model == "SARIMA") |> 
+  hilo(level = c(80, 95)) |> 
+  as_tibble() |> 
+  mutate(
+    Lower_80 = `80%`$lower, Upper_80 = `80%`$upper,
+    Lower_95 = `95%`$lower, Upper_95 = `95%`$upper
+  )
+```
+
+
+2. Plot the actual post-1997 CO2 values together with the SARIMA and seasonal-naive point forecasts over their common evaluation period. If the model was estimated on a transformed scale, back-transform the forecasts before plotting or calculating accuracy so that every model is evaluated in ppm.
+
+```{r}
+library(readr)
+co2_evaluation_1998_2025 <- read_csv("~/UCBMIDS/DataSci271/fall_26_central/Individual_Assignment/assignment-3/data/co2-evaluation-1998-2025.csv")
+```
+
+```{r}
+co2_complete_timeline <- bind_rows(
+  as_tibble(co2_fit_set),
+  as_tibble(co2_evaluation_1998_2025)
+) |> 
+  mutate(
+    Month = tsibble::yearmonth(Month),
+    z = CO2
+  ) |> 
+  tsibble::as_tsibble(index = Month)
+
+fc_table |>
+  autoplot(
+    filter(co2_complete_timeline, Month > tsibble::yearmonth("1990-12")), 
+    level = NULL
+  ) +
+  labs(
+    title = "Frozen SARIMA vs. Seasonal Naive for CO2 Concentrations",
+    x = "Year",
+    y = "CO2 Concentration (ppm)"
+  ) +
+  theme_minimal()
+```
+
+3. Evaluate the forecasts separately over the following non-overlapping horizon bands:
+
+   | Months after December 1997 | Interpretation |
+   |---:|---|
+   | 1--12 | First year |
+   | 13--24 | Second year | 
+   | 25--60 | Years 3--5 |
+   | 61--120 | Years 6--10 |
+   | 121--end | Beyond 10 years |
+   
+```{r}
+fc_bands_separated <- fc_table |>
+  as_tibble() |>
+  left_join(as_tibble(co2_evaluation_1998_2025), by = "Month") |>
+  group_by(.model) |>
+  mutate(h_idx = row_number()) |>
+  ungroup() |>
+  mutate(
+    band = case_when(
+      h_idx >= 1   & h_idx <= 12  ~ "1--12 (First year)",
+      h_idx >= 13  & h_idx <= 24  ~ "13--24 (Second year)",
+      h_idx >= 25  & h_idx <= 60  ~ "25--60 (Years 3--5)",
+      h_idx >= 61  & h_idx <= 120 ~ "61--120 (Years 6--10)",
+      h_idx >= 121                ~ "121--end (Beyond 10 years)"
+    )
+  )
+fc_bands_separated
+
+```
+   
+
+For the first year, it has the first 12 months of predictions from both models and isolates short-run baseline alignment.
+For the second year, it follows the subsequent 12 months and checks early drift stability.
+For years 3–5, it spans a 36-month period and monitors intermediate-horizon structural tracking.
+For years 6–10, it covers a 60-month period and evaluates the limits of straight-line projections over a decade.
+Lastly, for beyond 10 years, it contains the remaining 216 months through the end of 2025 and captures the long-range divergence where the frozen linear drift slips below the true accelerating global trajectory.
+
+
+4. For each horizon band, report MAE and RMSE for both models and calculate SARIMA's relative RMSE:
+
+   $$
+   \operatorname{rRMSE}_H=
+   \frac{\operatorname{RMSE}_{\text{SARIMA},H}}
+        {\operatorname{RMSE}_{\text{seasonal-naive},H}}.
+   $$
+
+   Interpret $\operatorname{rRMSE}_H<1$ as SARIMA outperforming the benchmark,
+   $\operatorname{rRMSE}_H=1$ as equal accuracy, and $\operatorname{rRMSE}_H>1$ as SARIMA
+   underperforming the benchmark.
+   
+   
+```{r}
+fc_performance <- fc_table |>
+  as_tibble() |>
+  left_join(as_tibble(co2_evaluation_1998_2025), by = "Month") |>
+  group_by(.model) |>
+  mutate(h_idx = row_number()) |>
+  ungroup() |>
+  mutate(
+    band = case_when(
+      h_idx >= 1   & h_idx <= 12  ~ "1--12 (First year)",
+      h_idx >= 13  & h_idx <= 24  ~ "13--24 (Second year)",
+      h_idx >= 25  & h_idx <= 60  ~ "25--60 (Years 3--5)",
+      h_idx >= 61  & h_idx <= 120 ~ "61--120 (Years 6--10)",
+      h_idx >= 121                ~ "121--end (Beyond 10 years)"
+    )
+  )
+```
+
+```{r}
+accuracy_summary <- fc_performance |>
+  group_by(band, .model) |>
+  summarise(
+    MAE  = mean(abs(.mean - CO2), na.rm = TRUE),
+    RMSE = sqrt(mean((.mean - CO2)^2, na.rm = TRUE)),
+    .groups = "drop"
+  ) |>
+  tidyr::pivot_wider(
+    names_from = .model, 
+    values_from = c(MAE, RMSE)
+  ) |>
+  mutate(
+    rRMSE_H = RMSE_SARIMA / RMSE_SNAIVE
+  )
+
+print(accuracy_summary)
+```
+
+5. Explain how point-forecast accuracy and interval uncertainty change as the horizon lengthens. Identify the horizons over which SARIMA improves on the benchmark and discuss any systematic long-horizon forecast errors.
+
+As the forecasting horizon lengthens, the point-forecast accuracy for both models decreases over time, causing the MAE and RMSE to rise. For the Seasonal Naive model, errors accumulate rapidly, with the MAE drastically higher at 41.70 ppm beyond year 10 compared to 3.02 ppm in the first year. For the SARIMA model, accuracy is better in the first couple of years with the MAE in the first year being 1.11 ppm and up to 1.25 ppm in years 3-5, but becomes less accurate afterwards, especially beyond 10 years.
+As for the interval uncertainty change as the horizon lengthens, because the selected SARIMA model features integrated parameters with $d=1$ and $D=1$, the prediction intervals widen non-linearly as the horizon lengthens. The 80% and 95% uncertainty boundaries expand outward over time in a characteristic "trumpet" shape which indicates that our confidence regarding the absolute position of the series drops as we project multiple decades away from our data origin.
+For the horizons over which SARIMA improves on the benchmark, the SARIMA model actually outperforms the Seasonal Naive benchmark across all evaluated horizons, as $\operatorname{rRMSE}_H<1$ in every band. The model performs particularly the best during the Years 3–5, where it has the lowest$\operatorname{rRMSE}_H$ at $\operatorname{rRMSE}_H = 0.159$. This indicates that SARIMA eliminates around 84% of the root mean squared error found in the naive baseline.
+
+For the systematic long-horizon forecast errors, beyond 10 years, the SARIMA model shows some underestimation bias since its MAE jumps to 11.40 ppm and its RMSE as 12.40 ppm. This happens because its integrated drift parameter treats long-run growth as a straight line based on the 1959–1997 sample window. However realistically, global atmospheric CO2 accumulation has increased non-linearly after 1998 and has an upward curve. Because a frozen SARIMA model has a straight line, it can't adapt to an increasing trend curve, which leads to systematic under-prediction over long distances.
+
+6. Save the finalized SARIMA model object and the frozen forecast table used in this part for the next assignment. The table should contain the date, model name, point forecast, and 80% and 95% interval bounds. Replace the object names below with the names used in your analysis:
+
+   ```r
+   dir.create("outputs", showWarnings = FALSE)
+
+   saveRDS(
+     sarima_fit_1997,
+     "outputs/sarima_model_1997.rds"
+   )
+
+   readr::write_csv(
+     frozen_forecasts,
+     "outputs/sarima_forecasts_1997.csv"
+   )
+   ```
+```{r}
+sarima_fit_1997 <- fit_models |> select(SARIMA)
+
+frozen_forecasts <- fc_table |>
+  filter(.model == c("SARIMA", "SNAIVE")) |>
+  hilo(level = c(80, 95)) |>
+  as_tibble() |>
+  mutate(
+    date           = as.Date(Month),
+    model_name     = if_else(.model == "SARIMA", "SARIMA(1,1,1)(1,1,2)12", "SNAIVE"),
+    point_forecast = .mean,
+    lower_80       = `80%`$lower,
+    upper_80       = `80%`$upper,
+    lower_95       = `95%`$lower,
+    upper_95       = `95%`$upper
+  ) |>
+  select(date, model_name, point_forecast, lower_80, upper_80, lower_95, upper_95)
+
+dir.create("outputs", showWarnings = FALSE)
+
+saveRDS(
+  sarima_fit_1997,
+  "outputs/sarima_model_1997.rds"
+)
+
+readr::write_csv(
+  frozen_forecasts,
+  "outputs/sarima_forecasts_1997.csv"
+)
+```
+
+
+In the next assignment, load these saved objects rather than estimating the SARIMA model again:
+
+   ```r
+   sarima_fit_1997 <- readRDS(
+     "outputs/sarima_model_1997.rds"
+   )
+
+   frozen_forecasts <- readr::read_csv(
+     "outputs/sarima_forecasts_1997.csv"
+   )
+   ```
+
+Preserve both files unchanged so the SARIMA specification and forecasts remain exactly those produced using the December 1997 information set.
+
+The next assignment will add time-series regression, ETS, and Prophet forecasts using the same December 1997 origin and the same horizon bands. The frozen SARIMA results from this question will be retained unchanged for that comparison.
+
+---
+
+\newpage
+
+## Time budget
+
+| Question | Type | Estimate |
+|---|---|---|
+| Q1 | Analytic — seasonal representation and stability | ~1–1.5 hours |
+| Q2 | Analytic — ADF derivation and specification | ~1.5–2 hours |
+| Q3 | Simulation — ADF power and sample size | ~1.5–2 hours |
+| Q4 | Applied — Box–Jenkins analysis and out-of-sample evaluation | ~5–7 hours |
+| **Total** | | **~10–13 hours** |
+
+---
+
+## Data
+
+- Questions 1 and 2: no data.
+- Question 3: simulated data only.
+- Question 4: `datasets::co2`, monthly atmospheric CO2 measured at Mauna Loa through December 1997,
+  together with the supplied post-1997 evaluation data.
+
+## References
+
+- Hyndman, R. J., & Athanasopoulos, G. (2021). [*Forecasting: Principles and Practice*
+  (3rd ed.)](https://otexts.com/fpp3/). OTexts. Ch. 5 and Ch. 9.
+- Box, G. E. P., Jenkins, G. M., Reinsel, G. C., & Ljung, G. M. (2015). *Time Series Analysis:
+  Forecasting and Control* (5th ed.). Wiley.
+- Dickey, D. A., & Fuller, W. A. (1979). Distribution of the estimators for autoregressive time
+  series with a unit root. *Journal of the American Statistical Association*, 74(366a), 427–431.
+- Kwiatkowski, D., Phillips, P. C. B., Schmidt, P., & Shin, Y. (1992). Testing the null hypothesis of
+  stationarity against the alternative of a unit root. *Journal of Econometrics*, 54(1–3), 159–178.
+- Hylleberg, S., Engle, R. F., Granger, C. W. J., & Yoo, B. S. (1990). Seasonal integration and
+  cointegration. *Journal of Econometrics*, 44(1–2), 215–238.
+- Data: `datasets::co2`, monthly mean atmospheric CO2 at Mauna Loa.
+
+\newpage
+
+## Appendix A — R code for Simulation Question 3
+
+This appendix provides the reusable functions, one worked example, and the code template for the
+assigned experiment. Run `set.seed(271)` **once** before generating any samples.
+
+### A.1 Reusable functions
+
+```r
+library(urca)
+
+# AR(1), including the random-walk case phi = 1.
+simulate_ar1 <- function(phi, T) {
+  if (phi == 1) {
+    return(cumsum(rnorm(T)))
+  }
+
+  x <- numeric(T)
+  x[1] <- rnorm(1, sd = sqrt(1 / (1 - phi^2)))
+
+  for (t in 2:T) {
+    x[t] <- phi * x[t - 1] + rnorm(1)
+  }
+
+  x
+}
+
+# Fit one ADF regression. type is "none", "drift", or "trend".
+fit_adf <- function(x, type = "drift", max_lag = 4,
+                    lag_rule = "AIC") {
+  ur.df(
+    x,
+    type = type,
+    lags = max_lag,
+    selectlags = lag_rule
+  )
+}
+
+# Return TRUE when the ADF statistic rejects the unit-root null at 5%.
+adf_reject <- function(x, type = "drift", max_lag = 4,
+                       lag_rule = "AIC") {
+  fit <- fit_adf(x, type, max_lag, lag_rule)
+  tau <- switch(type,
+    none  = "tau1",
+    drift = "tau2",
+    trend = "tau3"
+  )
+
+  statistic <- as.numeric(fit@teststat[1, tau])
+  critical_value <- as.numeric(fit@cval[tau, "5pct"])
+  statistic < critical_value
+}
+
+# Generate and retain N simulated samples.
+make_samples <- function(N, generate_one) {
+  replicate(N, generate_one(), simplify = FALSE)
+}
+
+# Apply one ADF specification to a stored set of samples.
+rejection_rate <- function(samples, type = "drift", max_lag = 4,
+                           lag_rule = "AIC") {
+  rejected <- vapply(
+    samples,
+    adf_reject,
+    logical(1),
+    type = type,
+    max_lag = max_lag,
+    lag_rule = lag_rule
+  )
+
+  mean(rejected)
+}
+```
+
+Each replication generates a series, applies the same ADF decision rule, and records rejection as
+`TRUE` or non-rejection as `FALSE`. Their mean is the estimated rejection rate.
+
+### A.2 Example of the simulation procedure
+
+The following code illustrates the workflow for a different experiment: an AR(1) with $\phi=0.70$,
+$T=80$, and $N=100$. The reusable functions needed to run it are defined in A.1. The example carries
+out the complete procedure; for the assigned experiment, keep the same workflow and change the
+parameters as directed in A.3.
+
+```r
+set.seed(1)
+
+example_samples <- make_samples(
+  N = 100,
+  generate_one = function() simulate_ar1(phi = 0.70, T = 80)
+)
+
+example_rate <- rejection_rate(
+  example_samples,
+  type = "drift",     # ADF regression with a constant
+  max_lag = 4,        # AIC searches from zero through four lags
+  lag_rule = "AIC"
+)
+
+example_rate
+```
+
+### A.3 How to adapt the example code for the assigned experiment
+
+*Low power near a unit root*
+
+Set the assigned seed once. In the worked example, replace `phi = 0.70` by each value in
+$\{0.80,0.95,0.99,1.00\}$, replace `T = 80` by 100 and then 500, and replace `N = 100` by 500.
+Use `type = "drift"`, `max_lag = 8`, and `lag_rule = "AIC"`. The first assigned design is:
+
+```r
+set.seed(271)
+
+samples_a <- make_samples(
+  N = 500,
+  generate_one = function() simulate_ar1(phi = 0.80, T = 100)
+)
+
+rejection_rate(
+  samples_a,
+  type = "drift",
+  max_lag = 8,
+  lag_rule = "AIC"
+)
+```
+
+Repeat this calculation for the remaining combinations of $\phi$ and $T$.

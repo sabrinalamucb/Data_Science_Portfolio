@@ -1,0 +1,963 @@
+---
+title: "Modules 1–2 Assignment — Foundations, Decomposition, and Structural Change"
+subtitle: "Applied Time Series Analysis and Forecasting (W271)"
+author: "Prof. Majid Makinayeri"
+format:
+  pdf:
+    toc: true
+    toc-depth: 2
+    fig-align: center
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Analytical Question 1 — From i.i.d. Data to Time-Series Dependence
+
+Time-series observations are often correlated over time, so the independence assumption
+underlying much of classical statistics may not hold. This question makes that consequence
+precise using only the rules for the variance of a sum.
+
+Consider the sample mean $\bar y=\tfrac{1}{n}\sum_{t=1}^{n}y_t$.
+
+**(a)** Suppose $y_1,\ldots,y_n$ are i.i.d. with $\mathbb{E}[y_t]=\mu$ and
+$\mathrm{Var}(y_t)=\sigma^2$. Derive $\mathbb{E}[\bar y]$ and
+$\mathrm{Var}(\bar y)$. Explain how identical distribution and independence are used in
+the derivations.
+
+Derivation of the mean:
+
+$\mathbb{E}[\bar y]=\mathbb{E}[\tfrac{1}{n}\sum_{t=1}^{n}y_t]$
+
+$\mathbb{E}[\bar y]=\tfrac{1}{n}\sum_{t=1}^{n}\mathbb{E}[y_t]$
+
+Independence is not needed to derive the mean but iid is, so with iid, every $y_t$ shares the same expected value of $\mathbb{E}[y_t]=\mu$
+
+so $\mathbb{E}[\bar y]=\tfrac{1}{n}\sum_{t=1}^{n}\mu$ 
+
+and after substituting in $\mu$, we get
+$\mathbb{E}[\bar y]=\tfrac{1}{n}(n\mu)$ which cancels out to 
+
+$\mathbb{E}[\bar y]=\mu$
+
+Derivation of the standard deviation:
+
+With the scaling property of variance, $Var(aX)=a^2Var(X)$ 
+
+so $Var(\bar y)=Var[\tfrac{1}{n}\sum_{t=1}^{n}y_t]$ becomes
+
+$Var(\bar y)=\tfrac{1}{n^2}Var[\sum_{t=1}^{n}y_t]$
+
+and when $\sum_{t=1}^{n}y_t$ is expanded out, it becomes
+
+$\sum_{t=1}^{n}Var[y_t]+\sum_{i\neq j}Cov(y_iy_j)$ 
+
+so then independence and iid is important here because if all the variables are independent, then $Cov(y_iy_j) = 0$ for all $i\neq j$ which eliminates the cross terms. 
+
+As for iid, with it every $y_t$ shares the same variance of $\mathrm{Var}(y_t)=\sigma^2$ so knowing these and substituting them in results in: 
+
+$Var(\bar y)=\tfrac{1}{n^2}\sum_{t=1}^{n}\sigma^2+\sum_{i\neq j}0$ which simplifies to
+
+$Var(\bar y)=\tfrac{1}{n^2}\sum_{t=1}^{n}\sigma^2$ and then
+
+$Var(\bar y)=\tfrac{1}{n^2}(n\sigma^2)$ and finally
+
+$Var(\bar y)=\tfrac{\sigma^2}{n})$
+
+
+
+**(b)** Now suppose $\mathbb{E}[y_t]=\mu$ and $\mathrm{Var}(y_t)=\sigma^2$ for every
+$t$, but drop independence. Assume the correlation between two observations depends only
+on the distance between them, and let $\rho_k=\mathrm{Corr}(y_t,y_{t+k})$. Under these
+assumptions, the variance of the sample mean is
+
+$$
+\mathrm{Var}(\bar y)
+=
+\frac{\sigma^2}{n}
+\left[
+1+2\sum_{k=1}^{n-1}\left(1-\frac{k}{n}\right)\rho_k
+\right].
+$$
+
+Verify that this expression reduces to the i.i.d. variance when all $\rho_k=0$.
+
+So when all observations are independent, $\rho_k=0$ for all $k\ge1$ since $\rho_k=\mathrm{Corr}(y_t,y_{t+k})$ and if all observations are independent, the autocorrelation coefficients are 0  for all lags, so in substituting this, we get
+
+$\mathrm{Var}(\bar y)=\frac{\sigma^2}{n}[1+2\sum_{k=1}^{n-1}(1-\frac{k}{n})(0)]$ which cancels out to
+
+$\mathrm{Var}(\bar y)=\frac{\sigma^2}{n}[1+0]$ and simplifies down to
+
+$\mathrm{Var}(\bar y)=\frac{\sigma^2}{n}$ which is what the variance under iid is as seen above.
+
+
+Consider the simpler case in which consecutive observations have correlation
+$\rho_1=\rho$, while $\rho_k=0$ for $k\ge2$. Show that
+
+$$
+\mathrm{Var}(\bar y)
+=
+\frac{\sigma^2}{n}
+\left[
+1+2\left(1-\frac{1}{n}\right)\rho
+\right].
+$$
+With the original variance of the given mean $\mathrm{Var}(\bar y)=\frac{\sigma^2}{n}\left[1+2\sum_{k=1}^{n-1}\left(1-\frac{k}{n}\right)\rho_k\right]$
+
+expanding the summation term results in
+
+$\sum_{k=1}^{n-1}(1-\frac{k}{n})\rho_k$ = $(1-\frac{1}{n})\rho_1$ + $(1-\frac{2}{n})\rho_2$ + $(1-\frac{3}{n})\rho_3$ + ... + $(1-\frac{n-1}{n})\rho_{n-1}$
+
+The correlation here has a lag so $\rho_1 = \rho$ and $\rho_2 = \rho_3 = \ldots = \rho_{n-1} = 0$ and substituting this in, we get
+
+$\sum_{k=1}^{n-1}(1-\frac{k}{n})\rho_k$ = $(1-\frac{1}{n})\rho$ + $0$ + $0$ ... + $(1-\frac{1}{n})\rho$ 
+
+which then simplifies to
+
+$\sum_{k=1}^{n-1}(1-\frac{k}{n})\rho_k$ = $2(1-\frac{1}{n})\rho$ 
+
+and when substituted back into the original variance equation, we get
+
+$\mathrm{Var}(\bar y)=\frac{\sigma^2}{n}[1+2(1-\frac{1}{n})\rho]$
+
+
+
+**(c)** Evaluate the result for $\rho=0.4$ and $\rho=-0.4$. Compare each result with the
+independent case. In each case, determine whether using the i.i.d. standard error would
+produce a standard error that is too small or too large and a confidence interval that is
+too narrow or too wide.
+
+For $\rho=0.4$:
+
+$\mathrm{Var}(\bar y)=\frac{\sigma^2}{n}[1+2(1-\frac{1}{n})(0.4)]$ and simplifies to
+
+$\mathrm{Var}(\bar y)=\frac{\sigma^2}{n}[1+0.8(1-\frac{1}{n})]$
+
+and assuming n > 1, and because $1-\frac{1}{n} > 0$ the multiplier would be greater than 1 so the true variance is larger than the independent case and if the iid standard error is used, the standard error would be too small because it doesn't account for the positive correlation. As a result, the confidence interval would be too narrow so the true uncertainty is projected to be smaller than it actually is.
+
+For $\rho=-0.4$:
+
+$\mathrm{Var}(\bar y)=\frac{\sigma^2}{n}[1+2(1-\frac{1}{n})(-0.4)]$ and simplifies to
+
+$\mathrm{Var}(\bar y)=\frac{\sigma^2}{n}[1-0.8(1-\frac{1}{n})]$
+
+and assuming n > 1, on the contrary from the case above, the multiplier would be less than 1 so the true variance is smaller than the independent case and if the iid standard error is used, the standard error would be too large because it doesn't account for the negative correlation. As a result, the confidence interval would be too wide so the true uncertainty is projected to be larger than it actually is.
+
+---
+
+## Analytical Question 2 — Mean Changes and Pooled Variance
+
+This question examines what happens when a series containing two mean regimes is
+summarized using one pooled mean and one pooled variance.
+
+A series of length $T$ is generated with one shift in the mean at time $\tau$ and
+constant variance throughout:
+$$y_t = \begin{cases} \mu_1 + \varepsilon_t, & t = 1,\dots,\tau,\\[2pt]
+\mu_2 + \varepsilon_t, & t = \tau+1,\dots,T, \end{cases}
+\qquad \varepsilon_t \ \text{i.i.d.},\ \mathbb{E}[\varepsilon_t]=0,\
+\mathrm{Var}(\varepsilon_t)=\sigma^2.$$
+
+Write $p = \tau/T$ for the fraction of the sample before the break and
+$\delta = \mu_2 - \mu_1$ for the size of the shift. An analyst who **ignores the change
+point** fits a single common mean, using the pooled estimators
+$$\bar y = \frac{1}{T}\sum_{t=1}^{T} y_t, \qquad
+s^2 = \frac{1}{T-1}\sum_{t=1}^{T}(y_t - \bar y)^2.$$
+
+**(a)** State $\mathbb{E}[y_t]$ before and after the change. Then derive
+$\mathbb{E}[\bar y]$ in terms of $p$, $\mu_1$, and $\mu_2$. Does the series have one
+common mean over the full period? When $\mu_1\ne\mu_2$, which part of the i.i.d.
+assumption fails: independence, identical distribution, or both? If $\bar y$ is used to
+estimate the level in either regime, explain why it is biased unless $\mu_1=\mu_2$.
+
+The $\mathbb{E}[y_t]$ before the change is $mu_1$ as $t = 1,\dots,\tau,$ while after the change, it is $\mu_2$ as $t = \tau+1,\dots,T$.
+
+Then $\mathbb{E}[\bar y] = E[\frac{1}{T}\sum_{t=1}^{T} y_t]$ and with the linearity of expectation,
+
+$\mathbb{E}[aX+bY] = a\mathbb{E}[X] + b\mathbb{E}[Y]$ 
+
+it gets split into
+
+$\frac{1}{T}[\sum_{t=1}^{T}\mathbb{E}[y_t] + \sum_{t=t+1}^{T}\mathbb{E}[y_t]]$ 
+
+and after substitution of the $\mathbb{E}[y_t]$ for $mu_1$ and $\mu_2$ we get
+
+$\mathbb{E}[\bar y] =\frac{1}{T}[\sum_{t=1}^{T}\mu_1 +\sum_{t=t+1}^{T}\mu_2]$ 
+
+and since there are $\tau$ observations in the first term and $T-\tau$ observations in the second, after respective substitutions it becomes
+
+$\mathbb{E}[\bar y]=\frac{1}{T}[\tau\mu_1 + (T-\tau)\mu_2]$ 
+
+and further simplifies to
+
+$\mathbb{E}[\bar y]=(\frac{\tau}{T})\mu_1 + (1-\frac{\tau}{T})\mu_2$ 
+
+and since $p = \tau/T$, 
+
+$\mathbb{E}[\bar y]$ becomes
+
+$\mathbb{E}[\bar y]=p\mu_1 + (1-p)\mu_2$ in terms of $p$, $\mu_1$, and $\mu_2$
+
+As seen in this derivation, this series doesn't have a common mean over the full period and in this particular case, $\mu_1\ne\mu_2$ so data is generated from two different local distributions with unique centers. Under this condition, the identical distribution fails as the data points are still iid because $\varepsilon_t$ is iid but they aren't drawn from an identical distribution anymore.
+
+$\bar y$ is biased unless $\mu_1=\mu_2$ because $\bar y$ is the average of both distributions so it is biased when $\mu_1\ne\mu_2$ 
+For $\mu_1$ the bias is
+$\mathbb{E}[\bar y] - \mu_1$ and when $\mathbb{E}[\bar y]$ is substituted with the derivation from above, it becomes
+$[p\mu_1 + (1-p)\mu_2] - \mu_1$ and simplifies to
+$(1-p)(\mu_1-\mu_2)$
+While for $\mu_2$ the bias is
+$\mathbb{E}[\bar y] - \mu_2$ and when $\mathbb{E}[\bar y]$ is substituted with the derivation from above, it becomes
+$[p\mu_1 + (1-p)\mu_2] - \mu_2$ and simplifies to
+$p(\mu_1-\mu_2)$
+and unless $\mu_1=\mu_2$, the bias terms won't be zero so they will either go towards $\mu_1$ and away from $\mu_2$ or vice-versa, making it biased.
+
+**(b)** The expected pooled variance is
+
+$$
+\mathbb{E}[s^2]
+=
+\sigma^2+\frac{T}{T-1}p(1-p)\delta^2.
+$$
+
+For a large sample,
+$\mathbb{E}[s^2]\approx\sigma^2+p(1-p)\delta^2$.
+
+Explain how ignoring the change in the mean affects the pooled variance.
+
+Ignoring the change in the mean would make the pooled variance overestimate the true variance because if the change is disregarded, the overall mean is used but the true mean is different and the variance formula requires the mean and so the difference calculated would be between the data points and the overall mean and not the actual mean so the overall mean would be further than the true mean which would inflate the true variance.
+
+**(c)** At what value of $p$ is the additional variation largest? How does it change if
+the size of the mean shift doubles?
+
+To find the value of $p$ where the additional variation is the largest, I took the derivative of the additional variation, set it to 0 and solved for $p$
+
+$f(p) = \frac{T}{T-1}p(1-p)\delta^2$ but since the fraction term and $\delta^2$ are constants, only the $p(1-p)$ is the focus and it becomes $p-p^2$ and the derivative is  
+$f'(p) = 1 - 2p$ and setting it to 0 we find it's peak where the slope is 0
+$0 = 1 - 2p$ and solving for p we get
+$-1 = -2p$ which then becomes
+$\frac{1}{2} = p$ so the largest value of p where the additional variation is the largest is at  p=0.5
+
+If the size of the mean shift doubles, the additional variation would quadruple as the $\delta^2$ is the mean shift term and it has a squared term so the doubled mean shift would be squared and result in multiplier of 4.
+
+**(d)** Explain why a model might mistake a change in level for increased random noise.
+
+A model could mistake a change in level for increased random noise because in simple models that only assume a single-mean, there is only one assumed baseline that the variations fluctuate over and it assumes the variations are due to just random noise not a difference in means. However, when there are two means as in the case above, there will be some data clustered around mean 1 and others clustered around mean 2 but since the model only assumes one mean, the average of the two means are taken as the one mean and so there is a lot of variation due to this, not just because of noise.
+
+---
+
+## Simulation Question 3 — A Monte Carlo Study of a Mean Shift
+
+We will use **Monte Carlo simulation** repeatedly this term, so this question introduces
+it. Monte Carlo is a general way to study how a statistical procedure behaves: by
+repeatedly generating data from a process whose truth we control, we can examine the
+sampling distribution of an estimator and see what happens when a modelling assumption is
+violated. The recipe is always the same four steps:
+
+1. **Fix the truth** — choose a data-generating process (DGP) with known parameters.
+2. **Simulate** one dataset of size $n$ from it.
+3. **Compute** the quantity of interest on that dataset.
+4. **Repeat** steps 2–3 a large number of times, $D$, and compare the distribution of the
+   computed quantities to the known truth.
+
+Here $n$ is the number of observations in each dataset and $D$ is the number of
+repetitions. As a worked example, this recipe applied to the sample mean — drawing
+$y_i = \mu + \varepsilon_i$ with known $\mu$ and $\sigma$, computing $\bar y$ each time,
+and checking that the $D$ values centre on $\mu$ with spread $\sigma/\sqrt n$ — recovers
+the formula from Analytical Question 1(a):
+
+```r
+set.seed(1)
+mu <- 5; sigma <- 2; n <- 40; D <- 5000
+means <- numeric(D)
+for (d in 1:D) means[d] <- mean(mu + rnorm(n, 0, sigma))
+mean(means)   # close to mu = 5
+sd(means)     # close to sigma/sqrt(n) = 0.316
+```
+
+The simulation checks the analytical result numerically, examines when the pooled-variance
+distortion is largest, and applies change-point detection before estimating the regime
+variances. Begin with `set.seed(271)` and use this single seed for the entire question; a
+base-R loop is fine.
+
+**(a) Confirm the formula.**
+Use the mean-shift DGP of Analytical Question 2: a series of length $T = 200$ with a
+single shift at
+$\tau = 120$ (so $p = \tau/T = 0.6$), with $\mu_1 = 0$, $\mu_2 = 1.2$ (so
+$\delta = 1.2$), and $\varepsilon_t \sim \text{iid } N(0, \sigma^2)$, $\sigma = 1$. Run
+$D = 2000$ repetitions. In each, draw the series and record the **pooled** variance
+estimator $s^2 = \tfrac{1}{T-1}\sum_t (y_t - \bar y)^2$ computed across the whole series,
+as an analyst who ignores the change would. Report the average of $s^2$ across repetitions
+and compare it with the value predicted by the formula in Analytical Question 2(b),
+$\sigma^2+\tfrac{T}{T-1}p(1-p)\delta^2$. In each repetition, also estimate the variance
+**separately on each side of $\tau$** using the standard sample variance. Report the
+average estimate for each segment and compare both averages with $\sigma^2$.
+
+```{r}
+set.seed(271)
+T <- 200
+tau <- 120
+p <- tau / T       
+mu1 <- 0
+mu2 <- 1.2
+delta <- mu2 - mu1 
+sigma <- 1
+D <- 2000
+```
+
+```{r}
+pooled_s2 <- numeric(D)
+var_segment1 <- numeric(D)
+var_segment2 <- numeric(D)
+```
+
+```{r}
+for (d in 1:D) {
+  eps <- rnorm(T, mean = 0, sd = sigma)
+  
+  y <- c(rep(mu1, tau) + eps[1:tau], 
+         rep(mu2, T - tau) + eps[(tau + 1):T])
+  
+  pooled_s2[d]    <- var(y)
+  var_segment1[d] <- var(y[1:tau])
+  var_segment2[d] <- var(y[(tau + 1):T])
+}
+```
+
+```{r}
+cat("Average Pooled Variance =", mean(pooled_s2))
+```
+
+```{r}
+cat("Average Variance - Segment 1 =", mean(var_segment1))
+```
+
+```{r}
+cat("Average Variance - Segment 2 =", mean(var_segment2))
+
+```
+
+When plugging in the values to the formula in Analytical Question 2(b),
+$\sigma^2+\tfrac{T}{T-1}p(1-p)\delta^2$ we get
+$1^2+\tfrac{200}{200-1}(\tfrac{120}{200})(1-\tfrac{120}{200})((1.2-0)^2)$ which simplifies to
+$1+\tfrac{200}{199}(0.6)(0.4)(1.2^2)$ and becomes
+```{r}
+1+((200/199)*(0.6)*(0.4)*(1.2^2))
+```
+And comparing this value to that of the average pooled variance from the simulation above (1.349851), they are pretty similar in value.
+
+As for the average estimate for segment 1, it is 1.001474 while the average estimate for segment 2 is 1.000554 while $\sigma^2 = 1^2 = 1$ so they are pretty similar in value as well.
+
+**(b) What drives the distortion.**
+Hold $\delta$ fixed and vary the break location $p \in \{0.1, 0.2, \dots, 0.9\}$. For
+each value of $p$, use $D=2000$ repetitions and calculate the average pooled variance. On
+the same graph, show the simulated averages as points and the theoretical values
+$\sigma^2+\tfrac{T}{T-1}p(1-p)\delta^2$ as a line. Describe how the pooled variance
+changes with $p$, identify where its difference from $\sigma^2$ is largest, and assess
+whether the simulation agrees with the theory.
+
+```{r}
+set.seed(271)
+T <- 200
+mu1 <- 0
+mu2 <- 1.2
+delta <- mu2 - mu1
+sigma <- 1
+D <- 2000
+```
+
+```{r}
+p_grid <- seq(0.1, 0.9, by = 0.1)
+tau_grid <- round(p_grid * T)
+```
+
+```{r}
+simulated_averages <- numeric(length(p_grid))
+```
+
+```{r}
+for (i in 1:length(p_grid)) {
+  p_val <- p_grid[i]
+  tau_val <- tau_grid[i]
+  pooled_s2 <- numeric(D)
+  
+  for (d in 1:D) {
+    eps <- rnorm(T, mean = 0, sd = sigma)
+    y <- c(rep(mu1, tau_val) + eps[1:tau_val], 
+           rep(mu2, T - tau_val) + eps[(tau_val + 1):T])
+    pooled_s2[d] <- var(y)
+  }
+  simulated_averages[i] <- mean(pooled_s2)
+}
+```
+
+```{r}
+theoretical<- sigma^2 + (T / (T - 1)) * p_grid * (1 - p_grid) * delta^2
+```
+
+```{r}
+plot(p_grid, theoretical, type = "n",
+     xlab = "Fraction of sample before break (p)", 
+     ylab = "Average Pooled Variance",
+     main = "Pooled Variance Distortion by Break Location",
+     ylim = c(1, 1.4))
+
+lines(p_grid, theoretical, col = "red", lwd = 2)
+points(p_grid, simulated_averages, pch = 16, col = "blue", cex = 1.2)
+
+legend("topright", legend = c("Simulated Averages", "Theoretical Formula"),
+       pch = c(16, NA), lty = c(NA, 1), col = c("blue", "red"), lwd = c(NA, 2))
+```
+The shape of the distribution follows a symmetric upward facing curve. As p increases, the pooled variance increases until about p = 0.5 where it decreases following the pattern from the first half of p symmetrically. The difference from $\sigma^2$ is largest at p = 0.5. The simulation does agree with the theory as the line, which represents the theoretical formula, hits all the blue dots which represent the simulated averages so the values of the prediction and the simulation matches.
+
+
+
+
+**(c) Detect, then estimate.**
+Generate one series using the DGP from part (a). Apply
+`changepoint::cpt.mean(y, method = "PELT")` to that series. Report any detected change
+point or change points and compare them with the true location $\tau=120$. Estimate the
+variance separately within the resulting segments and compare each estimate with
+$\sigma^2=1$. In two or three sentences, explain what this example illustrates about
+detecting a change *before* estimating, and connect it back to Analytical Question 2.
+
+```{r}
+library(changepoint)
+```
+
+```{r}
+set.seed(271)
+T <- 200
+tau <- 120
+mu1 <- 0
+mu2 <- 1.2
+sigma <- 1
+```
+
+```{r}
+eps <- rnorm(T, mean = 0, sd = sigma)
+y <- c(rep(mu1, tau) + eps[1:tau], 
+       rep(mu2, T - tau) + eps[(tau + 1):T])
+```
+
+```{r}
+cpt_result <- cpt.mean(y, method = "PELT")
+detected_tau <- cpts(cpt_result)
+```
+
+```{r}
+var_seg1 <- var(y[1:detected_tau])
+var_seg2 <- var(y[(detected_tau + 1):T])
+```
+
+```{r}
+cat("True Change Point Location =", tau)
+```
+
+```{r}
+cat("Detected Change Point Location =", detected_tau)
+```
+
+```{r}
+cat("Estimated Variance - Segment 1 =", var_seg1)
+```
+
+```{r}
+cat("Estimated Variance - Segment 2 =", var_seg2)
+```
+
+The detected change point is reported as 118 which is very close to the true change point location (120) and the estimated variance of segment 1 is 0.795005 while the estimated variance for segment 2 is 0.9136714 which is relatively close to the $\sigma^2=1$. 
+This example shows that detecting a change before estimation prevents the misinterpretation of a jump in level as randomness. If the analyst ignores the timeline break, the model will take the average between the groups which inflates the pooled variance because it treats the shift as random noise, as seen in Analytical Question 2. So detecting a change before estimation allows the model to isolate each distribution which mitigates the bias and allows the true baseline variance to be seen. 
+
+
+---
+
+## Question 4 — U.S. Building Permits: An Integrated Data Brief
+
+### Purpose and data
+
+This question uses monthly U.S. building permits to integrate the methods from Modules
+1–2. Analyze the series' trend, seasonality, dependence, unusual observations, and
+structural changes, and explain what these features imply for its later use in forecasting.
+
+Use the observations from January 1990 through December 2025 in the provided
+`PERMITNSA.csv`, downloaded from FRED series
+[`PERMITNSA`](https://fred.stlouisfed.org/series/PERMITNSA). The series records new
+privately owned housing units authorized in permit-issuing places, in thousands of units,
+at a monthly frequency and without seasonal adjustment.
+
+```r
+library(fpp3)
+library(changepoint)
+library(strucchange)
+library(readr)
+
+permits <- read_csv("PERMITNSA.csv", show_col_types = FALSE) |>
+  mutate(month = yearmonth(observation_date)) |>
+  transmute(month, permits = PERMITNSA) |>
+  filter(month >= yearmonth("1990 Jan"),
+         month <= yearmonth("2025 Dec")) |>
+  as_tsibble(index = month)
+```
+```{r}
+library(fpp3)
+library(changepoint)
+library(strucchange)
+library(readr)
+
+permits <- read_csv("PERMITNSA.csv", show_col_types = FALSE) |>
+  mutate(month = yearmonth(observation_date)) |>
+  transmute(month, permits = PERMITNSA) |>
+  filter(month >= yearmonth("1990 Jan"),
+         month <= yearmonth("2025 Dec")) |>
+  as_tsibble(index = month)
+```
+
+
+Write your findings as connected prose supported by the plots and output that justify
+each claim.
+
+### Part A — Data quality and measurement
+
+**(a) Data quality.** Assess the series using the five course dimensions: accuracy,
+timeliness, completeness, representativeness, and consistency. Use the checks for duplicate
+months, implicit gaps, and missing values as evidence when discussing completeness and
+consistency. For each dimension, explain what can be assessed from the supplied data and
+what requires external information. Under representativeness, explain why permits are not
+equivalent to housing starts or completions. Document and justify any observations you
+remove or alter.
+
+```{r}
+duplicated_months <- any(duplicated(permits$month))
+cat("Contains duplicate months:", duplicated_months)
+```
+
+```{r}
+missing_values <- any(is.na(permits$permits))
+cat("Contains explicit missing values (NA):", missing_values)
+```
+
+```{r}
+implicit_gaps <- count_gaps(permits)
+print("Implicit gaps found in the timeline:") 
+print(implicit_gaps)
+```
+
+```{r}
+cat("Total number of monthly observations:", nrow(permits))
+```
+
+```{r}
+cat("Start Month:", format(min(permits$month)))
+```
+
+```{r}
+cat("End Month:", format(max(permits$month)))
+```
+
+```{r}
+head(permits)
+```
+
+```{r}
+tail(permits)
+```
+
+```{r}
+str(permits)
+```
+
+
+For completeness:
+From the supplied data, after running completeness checks, we can see that there's no implicit gaps in the monthly time index because there are 432 continuous monthly observations over 36 years. Also, after checking for missing values the check confirmed that the dataset has no  missing values. However, external information is needed to see if some permit-issuing places didn't report during specific months which would affect the data's accuracy.
+
+For consistency:
+From the supplied data, after checking for duplicates, none were found. Also, the data format remains perfectly consistent throughout the series with a regular monthly index. However, external information is required to see what the definition of a "permit-issuing place"  includes as it may have changed and expanded over the years so knowing whether an increase in permits is due to actual growth or because of including newly reporting geographic jurisdictions.
+
+For accuracy:
+From the supplied data, upon verifying if there were any illogical values, like negatives or invalid data types, there were non present here. However, external information is needed to check transcription errors or data collection mistakes.
+
+For timeliness:
+From the supplied data, we can see that the data ranges from January 1990 to Dec 2025 which is in line with what we expected. As for external information, we can't see if there is any lag between the close of a calendar month and the publication date of the data so we don't know if the data is published in a timely manner. 
+
+For representativeness:
+After looking up the background of the supplied data from the website, we can see that the series  measures the total number of new privately-owned housing units approved by local governments in thousands. However, external information, such as economic conditions, is needed to understand why building permits are not equal to housing starts or completions. While a permit indicates legal intention to build, some authorized permits are abandoned or canceled, so building never starts. There is also a possibility that some geographic areas don't require permits, so the housing starts for these cases are missed by this dataset. Another thing to note is that there can be a  time lag between permit approval, and the start of building as well as the completion. Notably because permits capture the earliest stage of construction, they function as a vital indicator for the broader housing industry, but they don't map onto current housing supply.
+
+### Part B — Exploratory analysis
+
+**(b) Numerical summary and time plot.**
+Report the number of observations, minimum, median, mean, standard deviation, and maximum
+in a compact table, and plot the full series. Compare the mean with the median and explain
+what their difference indicates. Use the standard deviation and range to describe how
+widely the observations vary. Locate the minimum and maximum on the time plot, and identify
+the major periods when the series rises, falls, or changes direction.
+
+```{r}
+summary_table <- permits |>
+  as_tibble() |>
+  summarise(
+    N = n(),
+    Min = min(permits),
+    Median = median(permits),
+    Mean = mean(permits),
+    SD = sd(permits),
+    Max = max(permits)
+  )
+
+print(summary_table)
+```
+The mean (113) is slightly lower than the median (114) which indicates that the distribution is slightly left-skewed as some data that have a lower value are pulling the mean lower than the median.
+The standard deviation is 35.4 and the range is from 36.3 to 212 which has a difference of about 180 so there is a wide variation in the observations.
+
+
+```{r}
+permits |>
+  autoplot(permits) +
+  labs(title = "Monthly New Privately Owned Housing Units Authorized by Permits",
+       subtitle = "January 1990 - December 2025 (Unadjusted)",
+       x = "Year", y = "Permits (in thousands)") +
+  theme_minimal()
+```
+
+The minimum falls around 2011 while the maximum is around late 2005/early 2006. The series  generally rises from 2001 to late 2005/early 2006 but then falls and drops around early 2009 and stays around that area until 2011 where it starts to rise again until there is a subtle drop around 2022.
+
+**(c) Seasonal and subseries plots.**
+Produce a seasonal plot and a subseries plot using `feasts::gg_season()` and
+`feasts::gg_subseries()`. Identify the months with the highest and lowest typical permit
+levels. Compare earlier and later years and state whether the timing or size of the
+seasonal pattern has changed.
+
+```{r}
+permits |>
+  gg_season(permits, labels = "both") +
+  labs(title = "Seasonal Plot: Monthly U.S. Building Permits",
+       x = "Month", y = "Permits (in thousands)") +
+  theme_minimal()
+```
+
+
+```{r}
+permits |>
+  gg_subseries(permits) +
+  labs(title = "Seasonal Subseries Plot: Monthly U.S. Building Permits",
+       x = "Month", y = "Permits (in thousands)") +
+  theme_minimal()
+```
+```{r}
+permits |>
+  gg_subseries(permits) +
+  scale_x_yearmonth(breaks = "10 years", date_labels = "%y") + 
+  labs(title = "Seasonal Subseries Plot: Monthly U.S. Building Permits",
+       x = "Year", y = "Permits (in thousands)") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1))
+
+```
+
+The months with the highest typical permit levels are May, June, and August while the typical lowest are January and December as seen in the seasonal subseries plot. Over earlier and later years, the timing of the seasonal pattern hasn't changed over the years as the pattern described is seen in the seasonal plot and even as the years change, the graph shows that they still follow the pattern in recent years. The size of the seasonal pattern has changed as the graphs show that before the fall in the early 2009s, the variation between summmer and winter was bigger compare d to during the fall in the early 2009s where the variation shrinks and is less between summer and fall. 
+
+
+**(d) Autocorrelation.**
+Plot the ACF through 36 lags. Interpret the correlations at short lags and at lags 12, 24,
+and 36. Based on the ACF and the changes observed in the time plot, explain why treating
+the full series as i.i.d. would be inappropriate. Relate your answer to Analytical
+Questions 1 and 2.
+
+```{r}
+permits |>
+  ACF(permits, lag_max = 36) |>
+  autoplot() +
+  labs(title = "Autocorrelation Function (ACF): U.S. Building Permits",
+       x = "Lag (Months)", y = "ACF") +
+  theme_minimal()
+```
+
+Interpret the correlations at short lags and at lags 12, 24,
+and 36. Based on the ACF and the changes observed in the time plot, explain why treating
+the full series as i.i.d. would be inappropriate. Relate your answer to Analytical
+Questions 1 and 2.
+
+The short lags (1, 2, 3) have a rather higher autocorrelation factor which indicates that there is not much change in the number of permits between these lags and so the permit levels in this time period can predict well for the period in this time frame. At lag 12, the autocorrelation factor spikes up again so it is high as well and at lag 24, while the autocorrelation factor is lower during this time, it still peaks relative to the surrounding area. This pattern matches the seasonal spikes. 
+Treating the full series as iid is inappropriate as all of the bars would be inside the dashed blue line area from the ACF graph which would indicate independence. However this isn't the case as all the bars are outside which indicates that data points are related to the past data so it isn't independent. In line with Analytical Question 1, since these positive correlations are so large, using a standard iid formula would produce standard errors that are too small and confidence intervals that are far too narrow. 
+As for identical distribution, the 2009-2011 drop is not in line with past observations and so the data wouldn't be identically distributed for the earlier and later data. In line with Analytical Question 2, ignoring these massive structural changes in the baseline level would force the model to mistaken the 2009–2011 drop for massive random noise, and this would heavily inflate the pooled variance and ruining our forecasting accuracy.
+
+### Part C — Transformation
+
+**(e)** Estimate the Box–Cox parameter using the Guerrero method. Use the time plot and the
+estimated $\lambda$ to decide whether to retain the original scale or use the Box–Cox
+scale. Report and justify the scale used in the remaining analysis.
+
+```{r}
+optimal_lambda <- permits |>
+  features(permits, features = guerrero) |>
+  pull(lambda_guerrero)
+```
+
+```{r}
+cat("Estimated Guerrero Lambda =", round(optimal_lambda, 4))
+```
+
+The estimated Box-Cox parameter with the Guerrero method is 0.3128. This value indicates that a transformation may normally be helpful for stabilizing the variance. However, in cross-checking with the time plot, the change in the size of the waves wasn't a gradual rising trend. Instead, it was a sudden drop that only happened once. If we transform the data, it would make the rest of the data that is predictable more difficult to interpret as building permits wouldn't be measured by the thousands anymore. Since the shift is due to a one-time event and not a natural gradual fan-out, the original scale should be retained in order to keep the model's ease of interpretation and evaluate the data from the drop directly.
+
+
+### Part D — Decomposition
+
+**(f) STL decomposition.**
+Fit a robust STL decomposition on the chosen scale. Plot and interpret the trend,
+seasonal, and remainder components. Use `features(..., feat_stl)` to report the strength
+of trend and seasonality and explain what both values indicate.
+
+```{r}
+stl_components <- permits |>
+  model(STL(permits ~ trend(window = 13) + season(window = "periodic"), robust = TRUE)) |>
+  components()
+
+stl_components |> autoplot() +
+  labs(title = "Robust STL Decomposition: U.S. Building Permits",
+       x = "Year") +
+  theme_minimal()
+```
+
+
+```{r}
+stl_strengths <- permits |>
+  features(permits, feat_stl)
+```
+
+
+```{r}
+cat("Trend Strength = ", round(stl_strengths$trend_strength, 4))
+```
+
+```{r}
+cat("Seasonal Strength =", round(stl_strengths$seasonal_strength_year, 4))
+```
+
+For Trend: 
+This graph removes monthly noise and seasonal waves. It isolates the long-term cycles, showing an increase until 2005 then there was a big drop in 2006 which lasted until 2011. Afterwards, there was a gradual increase.
+
+For Seasonal: 
+This graph shows a regular, repeating annual cycle with a dip in the winter and a peak in the summer. 
+
+For Remainder: 
+This graph contains the unpredictable random noise left over after removing trend and seasonality. Notably, there are many highly negative remainder spikes around 2006–2009 as the drastic drop happened suddenly around then and so it is counted as random noise. 
+
+The strength of trend is 0.9649 which is very high and indicates that the changes in long-term cycles controls much of the variation in the number of building permits over this period of time.
+
+The strength of season is 0.8147 which is not as high as the strength of trend but still high and so this indicates that while not as influential as trends, changes in seasons still plays an important part in dictating the number of building permits from this period of time.
+
+**(g) Remainder anomalies.**
+Apply the 1.5×IQR rule to the STL remainder. Report the dates and remainder values of the
+two or three strongest flags. Use the original series and decomposition to determine
+whether each flag is isolated or associated with a sustained change.
+
+
+```{r}
+rem <- stl_components$remainder
+q25 <- quantile(rem, 0.25)
+q75 <- quantile(rem, 0.75)
+iqr_val <- q75 - q25
+
+lower_bound <- q25 - 1.5 * iqr_val
+upper_bound <- q75 + 1.5 * iqr_val
+```
+
+```{r}
+outliers <- stl_components |>
+  as_tibble() |>
+  mutate(
+    is_outlier = remainder < lower_bound | remainder > upper_bound,
+    outlier_strength = abs(remainder - median(remainder))
+  ) |>
+  filter(is_outlier == TRUE) |>
+  arrange(desc(outlier_strength)) |>
+  select(month, permits, trend, season_year, remainder, outlier_strength)
+```
+
+```{r}
+print(head(outliers, 5))
+```
+The strongest 3 outliers are from 2020 April and May which had a remainder value of 33.3 and 27 repectively and 1990 of Jan. with a remainder value of 25.8. The outliers from 2020 April and May are associated with a sustained change as the time plot shows that there is a downward trend during this period while the outlier from Jan 1990 is isolated as there is a huge jump from its value to the next as seen in the time plot.
+
+### Part E — Change points and structural breaks
+
+**(h) Change points in month-to-month change.**
+Because the seasonally adjusted level still trends, first-difference it so PELT examines
+changes in monthly movement rather than representing a gradual trend as a sequence of
+level shifts. Apply
+`changepoint::cpt.meanvar(..., method = "PELT", penalty = "BIC")`. Report the detected dates
+and the mean and standard deviation within each resulting segment. Explain whether each
+date represents a change in average month-to-month movement, variability, or both. Plot
+the ACF of the differenced series. Because `cpt.meanvar()` assumes approximately
+uncorrelated observations within each segment, explain whether any remaining
+autocorrelation could cause PELT to identify apparent rather than genuine changes.
+
+```{r}
+stl_decomp <- permits |>
+  model(STL(permits ~ trend(window = 13) + season(window = "periodic"), robust = TRUE)) |>
+  components()
+```
+
+```{r}
+diff_series <- stl_decomp |>
+  mutate(diff_sa = difference(season_adjust)) |>
+  na.omit()
+```
+
+```{r}
+y_diff <- diff_series$diff_sa
+```
+
+```{r}
+cpt_mv <- cpt.meanvar(y_diff, method = "PELT", penalty = "BIC", test.stat = "Normal")
+```
+
+```{r}
+detected_indices <- cpts(cpt_mv)
+detected_dates <- diff_series$month[detected_indices]
+```
+
+```{r}
+print("Detected Change Point Dates:")
+print(detected_dates)
+```
+
+```{r}
+param_estimates <- param.est(cpt_mv)
+print("Segment Means:")
+print(param_estimates$mean)
+print("Segment Standard Deviations:")
+print(sqrt(param_estimates$variance))
+```
+
+```{r}
+diff_series |>
+  ACF(diff_sa, lag_max = 36) |>
+  autoplot() +
+  labs(title = "ACF of First-Differenced Seasonally Adjusted Building Permits",
+       x = "Lag (Months)", y = "ACF") +
+  theme_minimal()
+```
+When applying the PELT algorithm no change points were detected. As a result, the timeline is treated as one single, continuous segment and the mean of the entire segment is 0.00230768 while the standard deviation is 9.837092. Since no change points were detected, there are no individual dates to evaluate for changes in the mean or standard deviation. This indicates that there is a stable mean and standard deviation throughout the timeline, with the sudden drops treated as temporary outliers rather than permanent shifts in the regime. The ACF plot shows a significant negative spike at Lag 1, proving that lingering short-term autocorrelation is present. Because cpt.meanvar() operates under the strict assumption that observations within a segment are entirely uncorrelated, this serial dependence creates an analytical risk. Correlation naturally causes data points to cluster into short-term streaks of positive or negative values. If a looser penalty had been used instead of BIC, PELT would have easily mistaken these ordinary, short-term random streaks for structural breaks, causing the algorithm to over-detect apparent rather than genuine changes when no true underlying structural breakdown occurred.
+The ACF plot shows a big negative spike at Lag 1 (about -0.38) and some other spikes that cross the blue dashed lines which confirms that autocorrelation remains in the data.
+Because cpt.meanvar() assumes approximately uncorrelated observations within each segment, the remaining autocorrelation could cause PELT to misidentify the ordinary short-term correlation waves as permanent structural breaks, causing the algorithm to over-detect apparent and not genuine changes if the strict BIC penalty wasn't used.
+
+**(i) Structural breaks in trend.**
+Regress the seasonally adjusted series on a linear time trend. Use BIC with
+`strucchange::breakpoints()` to select the number of breaks. Construct the sequence of
+$F$-statistics using `strucchange::Fstats()` and apply `sctest(..., type = "supF")` to test
+whether the level–trend relationship remains stable over the full period. Report the test
+result and break dates, and describe how the fitted level or slope changes across segments.
+
+```{r}
+sa_series <- permits |>
+  model(STL(permits ~ trend(window = 13) + season(window = "periodic"), robust = TRUE)) |>
+  components() |>
+  pull(season_adjust)
+```
+
+```{r}
+time_trend <- 1:length(sa_series)
+```
+
+```{r}
+f_stats <- Fstats(sa_series ~ time_trend)
+sup_f_test <- sctest(f_stats, type = "supF")
+
+print("Structural Stability Test:")
+print(sup_f_test)
+```
+
+```{r}
+bp_model <- breakpoints(sa_series ~ time_trend, h = 0.15)
+optimal_breaks <- bp_model$breakpoints
+
+print("Detected Break Index Positions:")
+print(optimal_breaks)
+```
+
+```{r}
+print("Detected Break Calendar Dates:")
+print(permits$month[optimal_breaks])
+```
+
+```{r}
+segmented_fit <- lm(sa_series ~ breakfactor(bp_model) / time_trend)
+print("Segmented Linear Regression Summary:")
+print(summary(segmented_fit))
+```
+
+Since the p-value of the test is less 2.2e-16, this result rejects the null hypothesis of structural stability across the dataset which confirms that a single linear time trend cannot accurately represent the level-trend relationship throughout the dataset. The break dates fall at 1999 Oct, 2005 Feb, 2010 Jun, and 2020 Aug.
+In the first segment, it starts at a baseline level of about 79.33 and has a significant positive upward slope of around 0.51 per month. In the second segment, the baseline level drops by about -43.34 relative to the first segment, but the slope increases to a steeper upward slope of around 0.75 per month. In the third segment, the baseline jumps drastically to about 601.28 and the slope shows a steep decline at around -2.67 per month. In the fourth segment the baseline level drops down significantly by about -171.05 relative to the first segment but the slope rebounds to a positive value of about 0.59 per month. In the fifth segment the baseline level steps up by about261.52, but the slope recedes back into a negative value of about -0.52 per month.
+
+**(j) Compare the evidence.**
+Compare the PELT and structural-break dates with the time plot. PELT detects changes in
+the mean or standard deviation of monthly differences, while the structural-break
+analysis detects changes in the fitted level or trend slope. Briefly state where the
+results agree and where they differ.
+
+The results between PELT and structural break analysis agree in identifying that the data is not stable over time. Both procedures recognize that the in the time plot, the period from 2006–2009 and briefly in 2020 are severe departures from a single, uniform baseline.
+
+The results between them differ as the PELT detects no breakpoints whereas the structural break analysis detects 4 major breakpoints. This difference is due to the fact that the BIC penalty is exceptionally conservative, so PELT treats major drops as short-term, volatile outliers and not permanent shifts in the monthly noise generation process. Meanwhile structural break analysis operates globally on the trend levels and slopes which allows it to detect the different breakpoints.
+
+### Part F — Conclusions
+
+**(k)** Provide a final assessment of the series. First,
+describe its dominant structure, citing the trend-strength measure, seasonal-strength
+measure, and important ACF results. Second, decide whether the series is stable over time
+using the remainder flags, PELT segments, estimated structural-break dates, and sup-$F$
+structural-break result. Distinguish isolated unusual movements from persistent changes
+supported by PELT or the structural-break analysis. Third,
+state what a later forecasting model would need to represent, including the chosen scale,
+trend, seasonality, dependence, and supported structural changes.
+
+For the dominant structure of the series:
+The series is dominated by notable cycles and strong seasonality, as confirmed by both the STL decomposition features and the Autocorrelation Function. For trend dominance, the trend strength is quite high (0.9649) which confirms that long-term cycles account for a majority of the variance in U.S. building permits throughout the dataset. For seasonal dominance, seasonal strength is similarly powerful (0.8147) highlighting a highly predictable annual pattern where permit activity consistently peaks in the summer while dropping in the winter. The ACF results show a pattern of high persistence, with Lag 1 starting above 0.85 and decreasing slowly over time vut occasioinally peaking at Lags 12, 24, and 36, which corresponds to the repeating calendar dependence across years.
+
+For the stability of the time series and unusual movements vs persistent changes:
+Upon cross-checking the diagnostic outputs, we can conclude that the series is highly unstable over time, with a complex mix of temporary shocks and permanent structural shifts
+The supF test rejects structural stability with a p-value less 2.2e-16, indicating that a single linear trend should not represent this dataset. For persistent structural changes, the structural-break analysis identifies 4 optimal breakpoints which highlights that the long-term trend slope changes permanently over time. It starts from a steady positive slope, to rapid acceleration, to a major drop, a slow recovery, and finally a cooling phase. For month-to-month stability, PELT on the first-differenced series finds no change points under a strict BIC penalty, which reveals that while the long-term trend level undergoes massive shifts, the month-to-month growth steps bounce around a stable equilibrium. As for distinguishing temporary shocks from persistent shifts, persistent shifts include the 2006–2011 period as it represents a massive, persistent structural change with structural-break trend slopes. As for temporary shocks, April and May 2020 are included because while they represent a severe drop, they are unusual temporary movements and not a permanent new regime, as the permits snapped back quickly to its recovery trend afterward.
+
+
+For the requirements for a Later Forecasting Model:
+In order to generate accurate, reliable forecasts for this building permits series, a predictive model should retain the original scale. A Box-Cox transformation isn't necessary because the variance shifts are driven by one-time events rather than a smooth, trend-dependent fan-out pattern. Keeping the original scale allows for an easier interpretation of the data.
+As for trends, the model must have a dynamic trend component that can adapt to changing horizons rather than forcing a deterministic line because of the high trend strength. As for seasonality, the model must incorporate a strong seasonal tracking layer to handle the large, predictable annual weather waves. For short-term dependence, since the first-differenced series retains a prominent negative spike at Lag 1 and has some other significant spikes, the forecasting model must have short-term auto regressive or moving average terms to eliminate lingering month-to-month serial correlation. For supported structural changes, the model can't treat the full history uniformly so it must account for the 4 structural trend breaks through split-sample estimation or rolling windows, and it has to use intervention dummy variables for April/May 2020 to prevent the outliers from inflating the model's forward-looking error variance.
+
+
+---
+
+## Time budget
+
+| Question | Type | Estimate |
+|---|---|---|
+| Q1 | Analytic — autocorrelation | ~45 min |
+| Q2 | Analytic — mean change and pooled variance | ~45 min |
+| Q3 | Simulation — mean shift | ~1 hour |
+| Q4 | Applied data brief | ~3.5–4.5 hours |
+| **Total** | | **~6–7 hours** |
+
+---
+
+## Data
+
+- Questions 1–2: no data.
+- Question 3: simulated data only.
+- Question 4: `PERMITNSA.csv` — use the January 1990–December 2025 observations from
+  [FRED series PERMITNSA](https://fred.stlouisfed.org/series/PERMITNSA), monthly new
+  privately owned housing units authorized in permit-issuing places, thousands of units,
+  not seasonally adjusted. Source: U.S. Census Bureau and U.S. Department of Housing and
+  Urban Development, retrieved through the Federal Reserve Bank of St. Louis.
+
+## References
+
+- Hyndman, R. J., & Athanasopoulos, G. (2021). [*Forecasting: Principles and Practice*
+  (3rd ed.)](https://otexts.com/fpp3/). OTexts. — Ch. 1 (problem definition and the
+  forecasting lifecycle), Ch. 2 (time plots, seasonal plots, and autocorrelation), Ch. 3
+  (transformations and decomposition), and Ch. 4, §4.3 (STL feature strengths).
+- Montgomery, D. C., Jennings, C. L., & Kulahci, M. (2024). *Introduction to Time
+  Series Analysis and Forecasting* (3rd ed.). Wiley. — Ch. 1 (data quality and scope).
+- Killick, R., & Eckley, I. A. (2014). changepoint: An R package for changepoint
+  analysis. *Journal of Statistical Software*, 58(3), 1–19.
+  <https://doi.org/10.18637/jss.v058.i03>
+- Zeileis, A., Leisch, F., Hornik, K., & Kleiber, C. (2002). strucchange: An R package
+  for testing for structural change in linear regression models. *Journal of Statistical
+  Software*, 7(2), 1–38. <https://doi.org/10.18637/jss.v007.i02>

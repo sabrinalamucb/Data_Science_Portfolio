@@ -1,0 +1,1182 @@
+---
+title: "Assignment 6 — Weeks 11–12: State-Space Models and the Kalman Filter"
+subtitle: "Applied Time Series Analysis and Forecasting (W271)"
+format:
+  pdf:
+    toc: true
+    toc-depth: 2
+    fig-align: center
+    code-overflow: wrap
+    pdf-engine: xelatex
+    fontsize: 10pt
+    geometry: margin=0.8in
+linestretch: 1.03
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: state-space-model-functions
+#| include: false
+# These functions are supplied with this QMD; no separate .R file is needed.
+# Assignment 6: supplied state-space modeling helpers.
+# R-only; used for Questions 3.1–3.3.
+# Students should write their own result tables, plots and discussion.
+
+# Scalar local-level Kalman filter, used in Question 2.
+# sigma_eps2 and sigma_eta2 are the observation and state variances.
+local_level_filter <- function(y, sigma_eps2, sigma_eta2, a1 = 0, P1 = 1) {
+  n <- length(y)
+  a_pred <- P_pred <- a_filt <- P_filt <- K <- numeric(n)
+  a_pred[1] <- a1
+  P_pred[1] <- P1
+  for (t in seq_len(n)) {
+    if (is.na(y[t])) {
+      K[t] <- 0
+      a_filt[t] <- a_pred[t]
+      P_filt[t] <- P_pred[t]
+    } else {
+      K[t] <- P_pred[t] / (P_pred[t] + sigma_eps2)
+      a_filt[t] <- a_pred[t] + K[t] * (y[t] - a_pred[t])
+      P_filt[t] <- (1 - K[t]) * P_pred[t]
+    }
+    if (t < n) {
+      a_pred[t + 1] <- a_filt[t]
+      P_pred[t + 1] <- P_filt[t] + sigma_eta2
+    }
+  }
+  data.frame(a_pred = a_pred, P_pred = P_pred,
+             a_filt = a_filt, P_filt = P_filt, K = K)
+}
+
+# ===================================================================
+# STEP 2. Five model builders and estimation
+# ===================================================================
+# Install once if needed: install.packages("KFAS")
+if (!requireNamespace("KFAS", quietly = TRUE)) {
+  stop("Install KFAS first: install.packages('KFAS')")
+}
+library(KFAS)
+
+# Free variance parameters in the fixed order used by each model.
+variance_names <- list(
+  M1 = c("H", "q_mu"),
+  M2 = c("H", "q_mu", "q_gamma"),
+  M3 = c("H", "q_mu", "q_nu", "q_gamma"),
+  M4 = c("H", "q_mu", "q_gamma"),
+  M5 = c("H", "q_mu", "q_gamma", "q_beta")
+)
+
+make_model <- function(id, dat, log_variances) {
+  if (!id %in% names(variance_names)) stop("Unknown model ID")
+  stopifnot(length(log_variances) == length(variance_names[[id]]))
+  v <- exp(log_variances)
+
+  switch(id,
+    M1 = SSModel(y ~ -1 + SSMtrend(1, Q = list(v[2])) +
+      SSMseasonal(7, sea.type = "dummy", Q = 0) + Holiday,
+      data = dat, H = v[1]),
+    M2 = SSModel(y ~ -1 + SSMtrend(1, Q = list(v[2])) +
+      SSMseasonal(7, sea.type = "dummy", Q = v[3]) + Holiday,
+      data = dat, H = v[1]),
+    M3 = SSModel(y ~ -1 + SSMtrend(2, Q = list(v[2], v[3])) +
+      SSMseasonal(7, sea.type = "dummy", Q = v[4]) + Holiday,
+      data = dat, H = v[1]),
+    M4 = SSModel(y ~ -1 + SSMtrend(1, Q = list(v[2])) +
+      SSMseasonal(7, sea.type = "dummy", Q = v[3]) +
+      Holiday + Heat + Cool, data = dat, H = v[1]),
+    M5 = SSModel(y ~ -1 + SSMtrend(1, Q = list(v[2])) +
+      SSMseasonal(7, sea.type = "dummy", Q = v[3]) +
+      Holiday + Heat + SSMregression(~ Cool, Q = v[4]),
+      data = dat, H = v[1])
+  )
+}
+
+starting_values <- function(id) {
+  switch(id,
+    M1 = log(c(1e-4, 2e-3)),
+    M2 = log(c(1e-4, 2e-3, 1e-6)),
+    M3 = log(c(1e-4, 2e-3, 1e-6, 1e-6)),
+    M4 = log(c(1e-4, 1e-3, 1e-6)),
+    M5 = log(c(1e-4, 1e-3, 1e-6, 1e-5))
+  )
+}
+
+# Try two reproducible starting points and retain the smaller
+# negative log likelihood. This is a stability check, not a proof
+# that the global optimum has been found.
+fit_one <- function(id, dat) {
+  p0 <- starting_values(id)
+  lower <- c(-22, rep(-27, length(p0) - 1L))
+  upper <- rep(0, length(p0))
+  starts <- list(p0, pmin(upper, pmax(lower, p0 + 0.75)))
+
+  fit_start <- function(p) tryCatch(
+    fitSSM(make_model(id, dat, p), inits = p,
+      updatefn = function(par, unused, ...) make_model(id, dat, par),
+      method = "L-BFGS-B", lower = lower, upper = upper,
+      control = list(maxit = 600)),
+    error = function(e) NULL
+  )
+  fits <- Filter(Negate(is.null), lapply(starts, fit_start))
+  if (length(fits) == 0L) stop("No optimization completed for ", id)
+  converged <- vapply(fits, function(z)
+    z$optim.out$convergence == 0L && is.finite(z$optim.out$value),
+    logical(1))
+  if (!any(converged)) stop("No converged likelihood fit for ", id)
+  fits <- fits[converged]
+  scores <- vapply(fits, function(z) z$optim.out$value, numeric(1))
+  fits[[which.min(scores)]]
+}
+
+# Extract variance estimates for a results table (not solutions).
+variance_table <- function(fit, id) {
+  est <- exp(fit$optim.out$par)
+  names(est) <- variance_names[[id]]
+  data.frame(model = id, convergence = fit$optim.out$convergence,
+    H = est["H"], q_mu = est["q_mu"],
+    q_nu = if ("q_nu" %in% names(est)) est["q_nu"] else NA_real_,
+    q_gamma = if ("q_gamma" %in% names(est)) est["q_gamma"] else 0,
+    q_beta = if ("q_beta" %in% names(est)) est["q_beta"] else 0,
+    row.names = NULL)
+}
+
+# Compare AIC ONLY for the specified same-design pairs.
+matched_aic <- function(fit, id) {
+  2 * fit$optim.out$value + 2 * length(variance_names[[id]])
+}
+
+
+
+# ===================================================================
+# STEP 3. Filtering/smoothing state paths
+# ===================================================================
+get_states <- function(fit) {
+  KFS(fit$model, filtering = "state", smoothing = "state")
+}
+
+# Return the requested regression coefficients by their KFAS state names.
+regression_states <- function(fit, terms) {
+  k <- get_states(fit)
+  nm <- colnames(k$att)
+  j <- vapply(terms, function(term) {
+    index <- grep(paste0(term, "$"), nm)
+    if (length(index) != 1L) {
+      stop("Expected one state ending in '", term,
+           "'. Available states: ", paste(nm, collapse = ", "))
+    }
+    index
+  }, integer(1))
+  setNames(as.numeric(k$att[nrow(k$att), j]), terms)
+}
+
+# Inspect colnames(get_states(fit)$att) if state names vary by KFAS version.
+
+
+state_path <- function(k, state_name, dates) {
+  j <- match(state_name, colnames(k$att))
+  if (is.na(j)) stop("State not found. Available: ",
+                    paste(colnames(k$att), collapse = ", "))
+  stopifnot(length(dates) == nrow(k$att))
+  filtered_sd <- sqrt(pmax(0, k$Ptt[j, j, ]))
+  smoothed_sd <- sqrt(pmax(0, k$V[j, j, ]))
+  data.frame(
+    Date = dates,
+    filtered = as.numeric(k$att[, j]),
+    smoothed = as.numeric(k$alphahat[, j]),
+    filtered_lower = as.numeric(k$att[, j]) - 1.96 * filtered_sd,
+    filtered_upper = as.numeric(k$att[, j]) + 1.96 * filtered_sd,
+    smoothed_lower = as.numeric(k$alphahat[, j]) - 1.96 * smoothed_sd,
+    smoothed_upper = as.numeric(k$alphahat[, j]) + 1.96 * smoothed_sd
+  )
+}
+
+
+# ===================================================================
+# STEP 4. Standardized-innovation diagnostics
+# ===================================================================
+standardized_innovations <- function(fit, trim = 90L) {
+  k <- KFS(fit$model, filtering = "state", smoothing = "none")
+  z <- as.numeric(rstandard(k, type = "recursive"))
+  z <- z[seq_along(z) > trim & is.finite(z)]
+  z
+}
+
+
+
+# ===================================================================
+# STEP 5. Conditional prediction and accuracy
+# ===================================================================
+conditional_predictions <- function(fit, id, train, test,
+                                    mode = c("fixed_origin", "monthly_update")) {
+  mode <- match.arg(mode)
+  stopifnot(nrow(test) > 0L, max(train$Date) < min(test$Date))
+
+  # Start from the final filtered state of the training model.
+  k_train <- KFS(fit$model, filtering = "state", smoothing = "none")
+  n_train <- nrow(train)
+  a_last <- as.numeric(k_train$att[n_train, ])
+  P_last <- k_train$Ptt[, , n_train]
+
+  # Fixed regression coefficients retain their estimated training values.
+  nm <- colnames(k_train$att)
+  if (id %in% c("M1", "M2", "M3")) {
+    fixed <- grep("(^xreg$|Holiday$)", nm)
+    n_fixed <- 1L
+  } else {
+    fixed <- grep("(Holiday$|Heat$|Cool$)", nm)
+    if (id == "M5") fixed <- fixed[!grepl("Cool$", nm[fixed])]
+    n_fixed <- if (id == "M4") 3L else 2L
+  }
+  if (length(fixed) != n_fixed) {
+    stop("Inspect regression-state names: ", paste(nm, collapse = ", "))
+  }
+  P_last[fixed, ] <- 0
+  P_last[, fixed] <- 0
+
+  # Propagate the final training state to the first test date.
+  m_train <- fit$model
+  T_last <- m_train$T[, , dim(m_train$T)[3]]
+  R_last <- m_train$R[, , dim(m_train$R)[3]]
+  Q_last <- m_train$Q[, , dim(m_train$Q)[3]]
+  a_start <- as.numeric(T_last %*% a_last)
+  P_start <- T_last %*% P_last %*% t(T_last) +
+    R_last %*% Q_last %*% t(R_last)
+
+  forecast_with_mask <- function(d) {
+    m <- make_model(id, d, fit$optim.out$par)
+    m$a1[] <- a_start
+    m$P1[,] <- (P_start + t(P_start)) / 2
+    m$P1inf[,] <- 0
+    k <- KFS(m, filtering = "state", smoothing = "none")
+    log_mean <- log_var <- numeric(nrow(d))
+    for (t in seq_len(nrow(d))) {
+      z <- as.numeric(m$Z[1, , min(t, dim(m$Z)[3])])
+      log_mean[t] <- sum(z * k$a[t, ]) # prior to y[t]
+      log_var[t] <- as.numeric(t(z) %*% k$P[, , t] %*% z) +
+        m$H[1, 1, min(t, dim(m$H)[3])]
+    }
+    sdlog <- sqrt(pmax(0, log_var))
+    data.frame(
+      Date = test$Date,
+      actual_GWh = test$GWh,
+      prediction_GWh = exp(log_mean + log_var / 2),
+      lower90_GWh = exp(log_mean + qnorm(0.05) * sdlog),
+      upper90_GWh = exp(log_mean + qnorm(0.95) * sdlog)
+    )
+  }
+
+  if (mode == "fixed_origin") {
+    d <- test
+    d$y[] <- NA_real_
+    return(forecast_with_mask(d))
+  }
+
+  # Forecast one whole month at a time. After each month ends, its actual
+  # demand observations are available for updating the next month's states.
+  month_id <- format(test$Date, "%Y-%m")
+  monthly_results <- vector("list", length(unique(month_id)))
+  for (i in seq_along(unique(month_id))) {
+    this_month <- unique(month_id)[i]
+    idx <- which(month_id == this_month)
+    d <- test
+    d$y[min(idx):nrow(d)] <- NA_real_
+    all_predictions <- forecast_with_mask(d)
+    monthly_results[[i]] <- all_predictions[idx, , drop = FALSE]
+  }
+  result <- do.call(rbind, monthly_results)
+  rownames(result) <- NULL
+  stopifnot(nrow(result) == nrow(test),
+            identical(result$Date, test$Date))
+  result
+}
+
+
+rmse <- function(actual, predicted) sqrt(mean((actual - predicted)^2))
+mae  <- function(actual, predicted) mean(abs(actual - predicted))
+
+```
+
+## Submission
+
+Submit **one PDF** containing all derivations, R code, results tables, figures, and written responses.
+Question 1.2 is optional and worth **up to 5 extra-credit points**, in addition to the 100 required points.
+
+| Question | Points |
+|---|---:|
+| Analytical Question 1 | 20 |
+| Simulation Question 2 | 25 |
+| Empirical Question 3 | 55 |
+| **Required total** | **100** |
+| Optional AR(2) extra credit | **+5** |
+
+You may use the supplied R functions for estimation, filtering, smoothing, and prediction.
+Show your own code, results, and explanations in your submitted PDF.
+
+\newpage
+## Analytical Question 1 (20 points)
+
+*State-space representation and forecast paths*
+
+### 1.1 Local linear trend (20 points; required)
+
+Consider the local linear trend model
+$$
+\begin{aligned}
+y_t &= \mu_t + \varepsilon_t, \\
+\mu_{t+1} &= \mu_t + \nu_t + \eta_{\mu,t}, \\
+\nu_{t+1} &= \nu_t + \eta_{\nu,t}.
+\end{aligned}
+$$
+The disturbances are mutually independent, have mean zero, and have variances
+$\sigma^2_\varepsilon$, $\sigma^2_\mu$, and $\sigma^2_\nu$, respectively.
+
+#### (a) State-space matrices (8 points)
+
+Write this model in state space form by defining the state vector $\alpha_t$ and specifying
+$Z$, $T$, $R$, $H$, and $Q$ in
+$$
+y_t = Z\alpha_t + \varepsilon_t,
+\qquad
+\alpha_{t+1} = T\alpha_t + R\eta_t.
+$$
+
+$\alpha_t = \begin{pmatrix} \mu_t \\ \nu_t \end{pmatrix}$ while $\eta_t = \begin{pmatrix} \eta_{\mu,t} \\ \eta_{\nu,t} \end{pmatrix}$
+
+$Z =$ (1   0)
+
+$T = \begin{pmatrix} 1 & 1\\0 & 1\end{pmatrix}$
+
+$R = \begin{pmatrix} 1 & 0\\0 & 1\end{pmatrix} = I^2$ 
+
+$H = Var( \epsilon_t) = \sigma_\epsilon^2$
+
+$Q = Var(\eta_t) = \begin{pmatrix} \sigma_\mu^2 & 0\\0 & \sigma_\nu^2\end{pmatrix}$
+
+Observation equation: $y_t =$ (1   0) $\begin{pmatrix} \mu_t \\ \nu_t \end{pmatrix}$
+State equations: $\begin{pmatrix} \mu_{t+1} \\ \nu_{t+1}\end{pmatrix}$ = $\begin{pmatrix} 1 & 1\\0 & 1\end{pmatrix}$ $\begin{pmatrix} \mu_t \\ \nu_t \end{pmatrix}$ + $\begin{pmatrix} 1 & 0\\0 & 1\end{pmatrix}$ $\begin{pmatrix} \eta_{\mu,t} \\ \eta_{\nu,t} \end{pmatrix}$
+
+Briefly explain the roles of $Z$ and $T$.
+
+The role of Z is as the observation matrix, it maps the unobserved latent state vector $\alpha _t$ into the observed measurement $y_{t}$. 
+Meanwhile the role of T is as the state transition matrix, it governs the deterministic evolution of the state vector from period t to t+1 in the absence of shocks.
+
+#### (b) Forecast path (7 points)
+
+Suppose the filtered estimates at time $t$ are $\hat\mu_{t\mid t}$ and $\hat\nu_{t\mid t}$.
+Derive the $h$-step-ahead point forecast $\hat y_{t+h\mid t}$ for $h\geq 1$. Explain how its
+forecast path differs from that of the local level model.
+
+If $\mathcal{F}_{t}$ is the information set available at time t, with filtered state vector $\alpha_{t \mid t}=\mathbb{E}[\alpha_{t}\mid \mathcal{F}_{t}]=\left[\begin{matrix}{\mu }_{t\mid t}&{\nu }_{t\mid t}\end{matrix}\right]^{\top }$, $\eta _{t+j}$ for $j \ge 0$ have mean zero and are independent of $\mathcal{F}_t$ so the h-step-ahead state forecast satisfies:
+${\hat \alpha }_{t+h\mid t}=\mathbb{E}[\alpha _{t+h}\mid \mathcal{F}_{t}]=T^{h}{\hat \alpha }_{t\mid t}$ 
+and we use induction on the transition matrix to calculate $T^h$ which is:
+$T^2 =  \begin{pmatrix} 1 & 1\\0 & 1\end{pmatrix}\begin{pmatrix} 1 & 1\\0 & 1\end{pmatrix}$ = $\begin{pmatrix} 1 & 2\\0 & 1\end{pmatrix}$ so $T^h = \begin{pmatrix} 1 & h\\0 & 1\end{pmatrix}$
+
+Then to compute the state and observation forecast $T^h$ is multiplied by ${\hat \alpha }_{t\mid t}$ which yields:
+$\begin{pmatrix} \mu_{t+h|t} \\ \nu_{t+h|t} \end{pmatrix}$ = $\begin{pmatrix} 1 & h\\0 & 1\end{pmatrix} \begin{pmatrix} \hat \mu_{t|t} \\ \hat \nu_{t|t}\end{pmatrix}$ = $\begin{pmatrix} \hat \mu_{t|t} + h \hat \nu_{t|t} \\ \hat \nu_{t|t}\end{pmatrix}$ and since $\mathbb{E}[\epsilon_{t+h}\mid \mathcal{F}_{t}] = 0$ applying the observation matrix gives:
+
+$y_{t+h\mid t}=Z{\hat \alpha }_{t+h\mid t}={\hat \mu }_{t\mid t}+h\hat \nu_{t\mid t}$ for $h\ge 1$
+
+As for how its forecast path differs from that of the local level model, the local level model's forecast path is a straight line starting from ${\hat \mu }_{t\mid t}$ with a constant rate of change of ${\hat \nu }_{t\mid t}$ per period and there is no trend in the local level as it is a special case where $\nu_t \equiv 0$ (so $\sigma^2_v = 0$ and $v_0 = 0$, which results in a flat forecast function equal to the most recent filtered level ${\hat \mu }_{t\mid t}$ for all horizons $h \ge 1$.
+
+
+#### (c) Fixed versus stochastic slope (5 points)
+
+Compare $\sigma^2_\nu=0$ with $\sigma^2_\nu>0$. Explain how the two cases differ in the
+evolution of the slope, the point forecast path, and forecast uncertainty. Does
+$\sigma^2_\nu=0$ necessarily produce a flat forecast? Explain briefly.
+
+For the evolution of the slope, when $\sigma^2_\nu = 0$, there are no slope shocks $\eta_{\nu,t} = 0$, so the slope remains strictly constant at a single fixed value $\nu_t = \nu$ across the entire series. On the other hand, when $\sigma^2_\nu > 0$, the slope follows a random walk $\nu_{t+1} = \nu_t + \eta_{\nu,t}$, allowing the underlying growth rate to gradually shift up or down over time.
+As for the point forecast path, in both cases, the point forecast ${\hat y}_{t+h\mid t}={\hat\mu }_{t\mid t}+h{\hat \nu }_{t\mid t}$ projects a straight line over the forecast horizon. However, with a fixed slope $\sigma^2_\nu = 0$, the line projects a global trend estimated from the entire history of the data, whereas with a stochastic slope $\sigma^2_\nu > 0$, the line projects a local trend that adapts to the most recent changes in the series.
+Finally,for forecast uncertainty: When $\sigma^2_\nu = 0$, future uncertainty comes only from level shocks and parameter estimation error, so forecast error variance grows roughly linearly with the horizon. When $\sigma^2_\nu > 0$, future random shocks to the slope accumulate into the level period after period, causing forecast error variance to expand much faster as the horizon increases.
+
+$\sigma^2_\nu=0$ doesn't necessarily produce a flat forecast. Setting $\sigma^2_\nu = 0$ only means that the slope does not change over time (\(\nu_t = \nu\)); it does not force the slope to be zero.
+
+
+### 1.2 AR(2) in state-space form (optional; 5 extra-credit points)
+
+*Optional: earn up to 5 points beyond the required 100 points.*
+
+Consider the AR(2) model
+$$
+y_t = \phi_1\, y_{t-1} + \phi_2\, y_{t-2} + \eta_t,
+\qquad \eta_t \sim \text{NID}(0, \sigma^2_\eta).
+$$
+
+(a) Write a state-space representation of this model: define the state vector $\alpha_t$ and
+specify the matrices $Z$, $T$, $R$, and the disturbance variances. You may take the observation
+equation to have zero measurement noise. Make clear which period's innovation enters the state
+transition. **(3 extra-credit points)**
+
+The state vector is $\alpha = \begin{pmatrix}y_t \\ y_{t-1}\end{pmatrix}$ while for the timing of innovation, moving from $\alpha _t$ to $\alpha _{t+1}$ generates $y_{t+1}$, so the $\eta _{t+1}$ enters the state transition equation:
+$\alpha _{t+1}=T\alpha _{t}+R\eta _{t+1}$
+
+$Z =$ (1   0)
+
+$T = \begin{pmatrix} \phi_1 & \phi_2\\1 & 0\end{pmatrix}$
+
+$R = \begin{pmatrix} 1 \\0 \end{pmatrix}$ 
+
+and the observation disturbance variance is H = Var$(\varepsilon_t) = 0$ (since measurement noise is zero, $\varepsilon_t = 0$ while the state disturbance variance is Q = Var$(\eta_{t+1}) = \sigma^2_\eta$
+
+
+(b) Verify your representation by multiplying out the observation and state equations and
+showing that they reproduce the AR(2) model exactly. **(2 extra-credit points)**
+
+
+For the observation equation, Z, $\alpha _t$, and $\varepsilon_t = 0$ is substituted into $y_t = Z\alpha_t + \varepsilon_t$ which gives:
+$y_t=\left[\begin{matrix}1&0\end{matrix}\right]\left[\begin{matrix}y_{t}\\ y_{t-1}\end{matrix}\right]+0=1\cdot y_{t}+0\cdot y_{t-1}=y_t$ so the first element of $\alpha _t$ accurately recovers the observed value $y_t$
+
+For the state transition equation, $\alpha _{t+1}$, T, $\alpha _t$, and R are substituted into $\alpha_{t+1} = T\alpha_t + R\eta_{t+1}$ which gives:
+
+
+$\left[\begin{matrix}y_{t+1}\\ y_{t}\end{matrix}\right]=\left[\begin{matrix}\phi _{1}&\phi _{2}\\ 1&0\end{matrix}\right]\left[\begin{matrix}y_{t}\\ y_{t-1}\end{matrix}\right]+\left[\begin{matrix}1\\ 0\end{matrix}\right]\eta _{t+1}$
+
+then multiplying out each row gives two equations:
+First row: $y_{t+1} = \phi_1 y_t + \phi_2 y_{t-1} + \eta_{t+1}$
+Second row: $y_t = 1 \cdot y_t + 0 \cdot y_{t-1} + 0 \cdot \eta_{t+1} = y_t$ (an identity carrying $y_t$ into the second slot of $\alpha _{t+1}$
+And shifting the time index of the first-row equation back by one period (so t+1 to t) reproduces the original AR(2) process:
+$y_t=\phi _1y_{t-1}+\phi _2y_{t-2}+\eta _t$
+
+\newpage
+
+## Simulation Question 2 (25 points)
+
+*Understanding the Kalman filter through simulation*
+
+Consider the local level model
+
+$$
+\begin{aligned}
+y_t &= \mu_t+\varepsilon_t,
+& \varepsilon_t&\sim N(0,\sigma_\varepsilon^2),\\
+\mu_{t+1}&=\mu_t+\eta_t,
+& \eta_t&\sim N(0,\sigma_\eta^2).
+\end{aligned}
+$$
+
+Assume independent disturbances. Simulate **one series** of $n=200$ observations with $\mu_1=0$, $\sigma_\varepsilon^2=1$, and $\sigma_\eta^2=0.25$. Use the **same observations** in every comparison. Initialize the filter with $a_{1\mid0}=0$ and $P_{1\mid0}=1$.
+
+You may use `local_level_filter()`; you do not need to implement the Kalman filter from scratch.
+
+```{r}
+n <- 200
+sigma_eps2 <- 1
+sigma_eta2_true <- 0.25
+
+mu <- numeric(n)
+y  <- numeric(n)
+mu[1] <- 0
+eps <- rnorm(n, mean = 0, sd = sqrt(sigma_eps2))
+eta <- rnorm(n, mean = 0, sd = sqrt(sigma_eta2_true))
+
+for (t in 1:n) {
+  y[t] <- mu[t] + eps[t]
+  if (t < n) mu[t + 1] <- mu[t] + eta[t]
+}
+
+# Apply local_level_filter()
+assumed_eta2 <- c(0.01, 0.25, 2)
+filters <- lapply(assumed_eta2, function(s2) {
+  local_level_filter(y = y, sigma_eps2 = 1, sigma_eta2 = s2, a1 = 0, P1 = 1)
+})
+```
+
+
+### (a) Effect of the state disturbance variance (20 points)
+
+Hold the assumed observation variance fixed at $\sigma_\varepsilon^2=1$. Apply the filter to the same observations using three **assumed** state disturbance variances:
+
+$$
+\sigma_\eta^2\in\{0.01,\;0.25,\;2\}.
+$$
+
+Produce (i) the observations, true level $\mu_t$, and three filtered estimates on one plot and (ii) the three gain sequences $K_t$ on a separate plot. Explain how the assumed state variance affects the level estimate and gain. Why does the gain stabilize? Support your explanation with the gain and variance-prediction equations.
+
+```{r}
+#i observations, true level $\mu_t$, and three filtered estimates on one plot
+plot(1:n, y, pch = 16, cex = 0.6, col = "gray",
+     xlab = "Time", ylab = "Level",
+     main = "Observations, True Level, and Filtered Estimates")
+lines(1:n, mu, col = "black", lwd = 2)
+cols <- c("purple", "lightblue", "pink")
+for (i in seq_along(assumed_eta2)) {
+  lines(1:n, filters[[i]]$a_filt, col = cols[i], lwd = 1.8)
+}
+legend("topleft",
+       legend = c("Observations", "True Level",
+                  "sigma_eta^2 = 0.01", "sigma_eta^2 = 0.25", "sigma_eta^2 = 2"),
+       col = c("gray", "black", cols), pch = c(16, NA, NA, NA, NA),
+       lty = c(NA, 1, 1, 1, 1), lwd = c(NA, 2, 1.8, 1.8, 1.8), bty = "n")
+
+```
+
+```{r}
+#ii Three Kalman gain sequences $K_t$
+plot(1:n, filters[[1]]$K, type = "l", col = cols[1], lwd = 2, ylim = c(0, 1),
+     xlab = "Time (t)", ylab = "Kalman Gain",
+     main = "Kalman Gain Sequences Across Assumed State Variances")
+for (i in 2:length(assumed_eta2)) {
+  lines(1:n, filters[[i]]$K, col = cols[i], lwd = 2)
+}
+legend("topright",
+       legend = c("sigma_eta^2 = 0.01", "sigma_eta^2 = 0.25", "sigma_eta^2 = 2"),
+       col = cols, lty = 1, lwd = 2, bty = "n")
+```
+
+For how the assumed state variance affects the level estimate and gain, since in the local level filter, the updated state estimate is a weighted average of the prior prediction $a_{t\mid t-1}$ and the new observation $y_t$:
+$a_{t\mid t}=a_{t\mid t-1}+K_t(y_t-a_{t\mid t-1})=(1-K_t)a_{t\mid t-1}+K_ty_t$
+The Kalman gain controls how much weight is placed on the new observation relative to the prior prediction, controlled by the signal-to-noise ratio $q = \sigma^2_\eta / \sigma^2_\varepsilon$. So for a small Kalman gain where $\sigma^2_\eta = 0.01$ (q = 0.01, $K_\infty \approx 0.0951$): The filter assumes the latent level barely moves from period to period and treats almost all variation in $y_t$ as measurement error $\varepsilon _t$. As a result, $K_t$ decays to a low steady state, resulting in a heavily oversmoothed curve that lags behind genuine shifts in $\mu _t$. As for the true Kalman gain where $\sigma^2_\eta = 0.25$ (q = 0.25, $K_\infty \approx 0.3904$), the filter matches the true signal-to-noise ratio of the data-generating process, placing about 39% weight on new observations and 61% on the prior prediction. This optimally balances noise filtering with tracking true movements in $\mu _t$. Lastly, for the large Kalman gain $\sigma^2_\eta = 2.0$ (q = 2.0, $K_\infty \approx 0.7321$, the filter assumes the state experiences large random shocks every period. It places over 73% weight on each new observation $y_t$, producing an undersmoothed estimate that chases noisy fluctuations in $y_t$.
+
+The gain stabilizes because the Kalman filter updates the gain and state variance recursively through three equations:
+$K_t=\frac{P_{t\mid t-1}}{P_{t\mid t-1}+\sigma _{\varepsilon }^2}$
+$P_{t\mid t}=(1-K_{t})P_{t\mid t-1}=\frac{P_{t\mid t-1}\sigma _{\varepsilon }^2}{P_{t\mid t-1}+\sigma _{\varepsilon }^2}$
+$P_{t+1\mid t}=P_{t\mid t}+\sigma _{\eta }^2$
+so substituting the first two into the third produces the scalar Riccati recursion for the one-step-ahead prediction variance $P_{t\mid t-1}$:
+$P_{t+1\mid t}=\frac{P_{t\mid t-1}\sigma _{\varepsilon }^2}{P_{t\mid t-1}+\sigma _{\varepsilon }^2}+\sigma _{\eta }^2$
+which results in a balance between information gain and state shock, convergence to a unique fixed point, and a constant asymptotic gain.
+As for why there is balance between information gain and state shock, in every step, observing $y_t$ reduces prediction error variance from $P_{t\mid t-1}$ to $P_{t\mid t}$, while transitioning to t+1 adds a constant variance $\sigma _{\eta }^2$.
+Meanwhile for the convergence to a unique fixed point, because $\sigma^2_\varepsilon > 0$ and $\sigma^2_\eta > 0$ are time-invariant, this concave contraction mapping converges monotonically from $P_{1\mid 0} = 1$ to a unique positive steady-state variance $P_\infty$ where the variance reduction from new data equals $\sigma _{\eta }^2$ and is seen as:
+$P_\infty =\frac{P_\infty \sigma _\varepsilon^2}{P_\infty +\sigma _\varepsilon^2}+\sigma _\eta^2 \implies P_\infty^2-\sigma_\eta^2 P_{\infty }-\sigma _\eta^2 \sigma _\varepsilon^2=0$
+Lastly, for the constant asymptotic gain, once $P_{t\mid t-1}$ reaches $P_\infty = \frac{\sigma^2_\eta + \sqrt{\sigma^4_\eta + 4\sigma^2_\eta\sigma^2_\varepsilon}}2$, the Kalman gain $K_t = \frac{P_{t\mid t-1}}{P_{t\mid t-1} + \sigma^2_\varepsilon}$ locks onto its constant steady-state value $K_\infty = \frac{P_\infty}{P_\infty + \sigma^2_\varepsilon}$.
+
+### (b) Effect of the observation disturbance variance (5 points)
+
+Holding $\sigma_\eta^2$ fixed, explain how raising $\sigma_\varepsilon^2$ changes the weight on the observation versus the predicted level. Contrast this with raising $\sigma_\eta^2$ in part (a), using $K_t=P_{t\mid t-1}/(P_{t\mid t-1}+\sigma_\varepsilon^2)$. No additional simulation or plots are required.
+
+Raising $\sigma_\varepsilon^2$ decreases the Kalman gain $K_t$, shifting weight away from the noisy observation $y_t$ and toward the predicted level $a_{t\mid t-1}$ which is the opposite effect of raising $\sigma _\eta^2$ in part (a).
+
+Increasing $\sigma _\varepsilon^2$⁠ directly increases the denominator of $K_t$⁠, which lowers $K_t$ and reduces the signal-to-noise ratio. Because observations are noisier, the filter puts less weight on the new observation and more weight on the prior prediction⁠, producing a smoother level estimate. Compared with raising $\sigma _\eta^2$⁠ in part (a), raising $\sigma _\eta^2$⁠ increases the $P_{t\mid t-1} = P_{t-1\mid t-1} + \sigma_\eta^2$ which is the prediction variance in both the numerator and denominator of $K_t$ and raises q. This increases $K_t$⁠, shifting weight toward the new observation $y_t$⁠ and away from $a_{t\mid t-1}$⁠ so the estimate tracks the data more closely.
+
+\newpage
+
+## Empirical Question 3 (55 points)
+
+*Unobserved components, changing regression coefficients, and prediction*
+
+The five models differ in how they treat weekly seasonality, the trend, and temperature effects. Estimate them using the same data, then compare their fit and forecasts.
+
+### Data and common setup
+
+The R dataset `tsibbledata::vic_elec` contains 52,608 half-hourly observations from 2012–2014. The source variables are `Time`, `Demand`, `Temperature`, `Date`, and `Holiday`. We aggregate them to **daily electricity consumption** to keep the state-space exercise manageable.
+
+`Demand` records average electrical **power**, measured in megawatts (MW), during each 30-minute interval. To obtain the **energy consumed**, multiply MW by the interval length of **0.5 hours**, giving megawatt-hours (MWh). Dividing by **1,000** converts MWh to gigawatt-hours (GWh). Daily electricity consumption is therefore
+
+$$
+D_t=\frac{0.5}{1000}\sum_{j=1}^{n_t}\operatorname{Demand}_{tj},
+\qquad y_t=\log D_t.
+$$
+
+For example, 1,000 MW maintained for one half-hour represents $1{,}000\times0.5/1{,}000=0.5$ GWh. Maintained for 24 hours, it represents 24 GWh. Here $n_t$ is the actual number of half-hour intervals on date $t$: normally 48, but 46 or 50 on daylight-saving transition days.
+
+Temperature can affect electricity use through heating on cold days and air conditioning on hot days. Using **18°C as a reference**, define two measures of temperature *exposure*:
+
+$$
+\operatorname{Heat}_t=\frac{1}{n_t}\sum_{j=1}^{n_t}\max(18-T_{tj},0),
+\qquad
+\operatorname{Cool}_t=\frac{1}{n_t}\sum_{j=1}^{n_t}\max(T_{tj}-18,0).
+$$
+
+Here $T_{tj}$ is the temperature in half-hour interval $j$. At **14°C**, heating exposure is 4°C and cooling exposure is zero; at **24°C**, cooling exposure is 6°C and heating exposure is zero. Each daily variable is the **average** of its half-hourly exposures, measured in degrees Celsius of deviation from 18°C—not measured heating or cooling electricity consumption. The model allows larger exposure to be associated with higher demand, but estimates the direction and size of each relationship from the data. The threshold of 18°C is a modeling convention. Let $d_t$ denote a public-holiday indicator.
+
+Run the following **provided** code to create the daily data and the training/test split. No data-cleaning code needs to be written by students.
+
+```{r}
+#| label: prepare-electricity
+#| eval: true
+# Install once if needed: install.packages(c("tsibbledata", "KFAS"))
+raw <- as.data.frame(tsibbledata::vic_elec)
+
+daily <- do.call(rbind, lapply(split(raw, raw$Date), function(d) {
+  data.frame(Date = as.Date(d$Date[1]),
+             GWh = 0.5 * sum(d$Demand) / 1000,
+             Heat = mean(pmax(18 - d$Temperature, 0)),
+             Cool = mean(pmax(d$Temperature - 18, 0)),
+             Holiday = as.integer(any(d$Holiday)),
+             n_intervals = nrow(d))
+}))
+rownames(daily) <- NULL
+daily <- daily[order(daily$Date), ]
+daily$y <- log(daily$GWh)
+stopifnot(nrow(daily) == 1096L, !anyNA(daily),
+          sum(daily$n_intervals == 46L) == 3L,
+          sum(daily$n_intervals == 50L) == 3L)
+# Train through June 2014; reserve July-December 2014 for evaluation.
+train <- subset(daily, Date <= as.Date("2014-06-30"))
+test  <- subset(daily, Date >= as.Date("2014-07-01"))
+stopifnot(nrow(train) == 912L, nrow(test) == 184L,
+          max(train$Date) == as.Date("2014-06-30"),
+          min(test$Date) == as.Date("2014-07-01"),
+          max(test$Date) == as.Date("2014-12-31"))
+```
+
+Estimate the models using **January 2012–June 2014** (912 days). Reserve **July–December 2014** (184 days) for evaluating predictions. Model parameters must be estimated using the training data only.
+
+
+### Five models to estimate
+
+All five models describe $y_t=\log D_t$ using an underlying level $\mu_t$, a weekly seasonal effect $\gamma_t$, a public-holiday indicator $d_t$ with a fixed coefficient $\delta$, and observation noise $\varepsilon_t\sim N(0,H)$. State disturbances are mutually independent and have mean zero. The seven-day dummy seasonal transition uses the current effect and the preceding five seasonal effects.
+
+**M1 — Local level with deterministic weekly seasonality.**
+
+$$
+\begin{aligned}
+y_t &= \mu_t+\gamma_t+\delta d_t+\varepsilon_t,\\
+\mu_{t+1}&=\mu_t+\eta_{\mu,t},\quad \operatorname{Var}(\eta_{\mu,t})=q_\mu,\\
+\gamma_{t+1}&=-\sum_{j=0}^{5}\gamma_{t-j},\quad q_\gamma=0.
+\end{aligned}
+$$
+
+The weekly pattern repeats without receiving new seasonal shocks. Its initial seasonal effects are still estimated; deterministic does not mean that seasonality is absent.
+
+**M2 — Local level with stochastic weekly seasonality.**
+
+$$
+\begin{aligned}
+y_t &= \mu_t+\gamma_t+\delta d_t+\varepsilon_t,\\
+\mu_{t+1}&=\mu_t+\eta_{\mu,t},\\
+\gamma_{t+1}&=-\sum_{j=0}^{5}\gamma_{t-j}+\omega_t,
+\quad \operatorname{Var}(\omega_t)=q_\gamma.
+\end{aligned}
+$$
+
+Relative to M1, the additional variance $q_\gamma$ allows the weekly seasonal pattern to evolve.
+
+**M3 — Local linear trend with stochastic weekly seasonality.**
+
+$$
+\begin{aligned}
+y_t &= \mu_t+\gamma_t+\delta d_t+\varepsilon_t,\\
+\mu_{t+1}&=\mu_t+\nu_t+\eta_{\mu,t},\\
+\nu_{t+1}&=\nu_t+\eta_{\nu,t},\quad \operatorname{Var}(\eta_{\nu,t})=q_\nu,\\
+\gamma_{t+1}&=-\sum_{j=0}^{5}\gamma_{t-j}+\omega_t.
+\end{aligned}
+$$
+
+M3 introduces a slope state $\nu_t$ whose changes are governed by $q_\nu$. The level and seasonal disturbances are the same types as in M2.
+
+**M4 — Local level with stochastic weekly seasonality and fixed temperature effects.**
+
+$$
+\begin{aligned}
+y_t&=\mu_t+\gamma_t+\delta d_t
++\beta_H\operatorname{Heat}_t+\beta_C\operatorname{Cool}_t+\varepsilon_t,\\
+\mu_{t+1}&=\mu_t+\eta_{\mu,t},\\
+\gamma_{t+1}&=-\sum_{j=0}^{5}\gamma_{t-j}+\omega_t.
+\end{aligned}
+$$
+
+The heating and cooling coefficients $\beta_H$ and $\beta_C$ are estimated but stay fixed across dates. M4 retains the level and seasonal transitions from M2.
+
+**M5 — Local level with stochastic weekly seasonality and a changing cooling effect.**
+
+$$
+\begin{aligned}
+y_t&=\mu_t+\gamma_t+\delta d_t
++\beta_H\operatorname{Heat}_t+\beta_{C,t}\operatorname{Cool}_t+\varepsilon_t,\\
+\mu_{t+1}&=\mu_t+\eta_{\mu,t},\\
+\gamma_{t+1}&=-\sum_{j=0}^{5}\gamma_{t-j}+\omega_t,\\
+\beta_{C,t+1}&=\beta_{C,t}+\eta_{\beta,t},
+\quad \operatorname{Var}(\eta_{\beta,t})=q_\beta.
+\end{aligned}
+$$
+
+M5 has **one** cooling coefficient state, not a fixed coefficient plus a changing coefficient. When $q_\beta=0$, it reduces to M4; when $q_\beta>0$, new observations can update the cooling coefficient. The heating and holiday coefficients remain fixed.
+
+Model-building and estimation code is provided in Appendix A.
+
+```{r}
+make_model <- function(id, dat, log_variances) {
+  v <- exp(log_variances)
+  switch(id,
+    # M1: local level; deterministic weekly seasonality
+    M1 = KFAS::SSModel(y ~ -1 +
+      KFAS::SSMtrend(1, Q = list(v[2])) +
+      KFAS::SSMseasonal(7, sea.type = "dummy", Q = 0) + Holiday,
+      data = dat, H = v[1]),
+
+    # M2: local level; stochastic weekly seasonality
+    M2 = KFAS::SSModel(y ~ -1 +
+      KFAS::SSMtrend(1, Q = list(v[2])) +
+      KFAS::SSMseasonal(7, sea.type = "dummy", Q = v[3]) + Holiday,
+      data = dat, H = v[1]),
+
+    # M3: local linear trend; stochastic weekly seasonality
+    M3 = KFAS::SSModel(y ~ -1 +
+      KFAS::SSMtrend(2, Q = list(v[2], v[3])) +
+      KFAS::SSMseasonal(7, sea.type = "dummy", Q = v[4]) + Holiday,
+      data = dat, H = v[1]),
+
+    # M4: M2 with fixed heating and cooling coefficients
+    M4 = KFAS::SSModel(y ~ -1 +
+      KFAS::SSMtrend(1, Q = list(v[2])) +
+      KFAS::SSMseasonal(7, sea.type = "dummy", Q = v[3]) +
+      Holiday + Heat + Cool, data = dat, H = v[1]),
+
+    # M5: M2 with a fixed heating and a changing cooling coefficient
+    M5 = KFAS::SSModel(y ~ -1 +
+      KFAS::SSMtrend(1, Q = list(v[2])) +
+      KFAS::SSMseasonal(7, sea.type = "dummy", Q = v[3]) +
+      Holiday + Heat + KFAS::SSMregression(~ Cool, Q = v[4]),
+      data = dat, H = v[1])
+  )
+}
+```
+
+
+\newpage
+
+### 3.1 Estimation (17 points)
+
+**(a) Data exploration (5 points).** Using the training data:
+
+1. Plot daily demand over time and against heating and cooling exposure.
+
+```{r}
+#Daily demand over time
+plot(train$Date, train$GWh, type = "l", col = "steelblue",
+     xlab = "Date", ylab = "Daily Demand (GWh)",
+     main = "Daily Electricity Demand")
+
+```
+
+```{r}
+#Demand vs. Heating exposure
+plot(train$Heat, train$GWh, pch = 16, cex = 0.6, col = rgb(0.2, 0.4, 0.7, 0.5),
+     xlab = "Heating Exposure (degrees C below 18 degrees C)", ylab = "Daily Demand (GWh)",
+     main = "Demand vs. Heating Exposure")
+lines(lowess(train$Heat, train$GWh), col = "firebrick", lwd = 2)
+
+```
+
+
+```{r}
+#Demand vs. Cooling exposure
+plot(train$Cool, train$GWh, pch = 16, cex = 0.6, col = rgb(0.8, 0.3, 0.2, 0.5),
+     xlab = "Cooling Exposure (degrees C above 18 degrees C)", ylab = "Daily Demand (GWh)",
+     main = "Demand vs. Cooling Exposure")
+lines(lowess(train$Cool, train$GWh), col = "darkred", lwd = 2)
+```
+
+
+2. Report the mean, standard deviation, minimum, and maximum of daily GWh.
+```{r}
+summary_stats <- data.frame(
+  Mean = mean(train$GWh),
+  SD   = sd(train$GWh),
+  Min  = min(train$GWh),
+  Max  = max(train$GWh)
+)
+print(summary_stats)
+```
+
+3. Briefly describe the main patterns in the plots.
+
+In the time-series plot, daily electricity demand shows strong annual seasonality with spikes around July to August as well as in January to February and minimal to no strong long-run upward trend.
+As for the demand vs. heating exposure plot, there is a clear positive, roughly linear relationship. As average temperature drops further below, electricity consumption rises steadily due to residential and commercial heating.
+Finally, for the demand vs. cooling exposure plot, at low cooling exposures, electricity demand sits near its baseline, but as the cooling exposure rises during hot weather, demand increases steeply, producing high summer demand spikes.
+
+**(b) Model estimation (12 points).** Estimate M1–M5 by maximum likelihood using the training sample. Complete Table 1 with the convergence status, estimated disturbance variances, and AIC. Below the table, report the fixed heating coefficients from M4 and M5 and the fixed cooling coefficient from M4.
+
+Use `0 (fixed)` for a variance restricted to zero and a dash for a component not included in the model.
+
+
+```{r}
+library(KFAS)
+
+untrace(KFAS::SSModel)
+trace(KFAS::SSModel, tracer = quote({
+  f_str <- gsub("KFAS::", "", paste(deparse(formula), collapse = " "))
+  formula <- as.formula(f_str, env = environment(formula))
+}), print = FALSE)
+
+
+ids <- paste0("M", 1:5)
+fits <- setNames(lapply(ids, function(id) fit_one(id, train)), ids)
+
+k_params <- c(M1 = 2, M2 = 3, M3 = NA, M4 = 3, M5 = 4)
+
+vt <- setNames(lapply(ids, function(id) {
+  row <- variance_table(fits[[id]], id)
+  row$AIC <- if (id == "M3") NA_real_ else 2 * fits[[id]]$optim.out$value + 2 * k_params[id]
+  row
+}), ids)
+
+# Print combined summary table to console
+summary_table <- do.call(rbind, vt)
+print(summary_table, row.names = FALSE)
+
+# 3. Extract fixed regression coefficients for M4 and M5
+coef_M4 <- coef(KFAS::KFS(fits$M4$model, smoothing = "state"), last = TRUE)
+coef_M5 <- coef(KFAS::KFS(fits$M5$model, smoothing = "state"), last = TRUE)
+
+cat("\nM4 fixed Heat:", coef_M4["Heat"], " | M4 fixed Cool:", coef_M4["Cool"], "\n")
+cat("M5 fixed Heat:", coef_M5["Heat"], "\n")
+
+```
+
+
+**Table 1. Estimation results — training sample**
+
+\begingroup
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l c c c c c c c@{}}
+\toprule
+Model & Conv. & $H$ & $q_\mu$ & $q_\gamma$ & $q_\nu$ & $q_\beta$ & AIC* \\
+\midrule
+M1 0 & 2.789468e-10 & 0.002730296 & 0 & -- & -- & -2728.274 \\
+M2 0 & 1.665009e-09 & 0.0027302313 & 6.944823e-11 & -- & -- & -2726.273 \\
+M3 0 & 9.806374e-10 & 0.0027333870 & 6.409827e-12 & 1.879529e-12 & -- & -- \\
+M4 0 & 1.615240e-04 & 0.0006088909 & 1.291169e-08 & -- & 0 & -3701.815 \\
+M5 0 & 1.265948e-04 & 0.0002289945 & 4.146912e-09 & -- & 2.49689e-05 & -3972.58 \\
+\bottomrule
+\end{tabular*}
+\endgroup
+
+*Here 0 means fixed at zero; -- means the state is absent. Compare AIC only for M1–M2 and M4–M5; M3 uses different diffuse initialization.*
+
+The fixed heating coefficients from M4 and M5 are 0.01202776 and 0.008656985, respectively while the fixed cooling coefficient from M4 is 0.02269226.
+
+### 3.2 Model comparison (9 points)
+
+**(c) Model comparison (9 points).** Use Table 1 to answer the following:
+
+1. **Seasonality:** Compare M1 and M2 using $q_\gamma$ and AIC. Does the weekly seasonal pattern need to change over time?
+
+In M2, the estimated seasonal disturbance variance is virtually zero ($q_\gamma$ = 6.944823e-11), meaning the seasonal component receives practically no random shocks over time. AIC is slightly higher in M2 than M1 (M1 = -2728.27, M2 = -2726.27).
+The weekly seasonal pattern does not need to change over time. A deterministic weekly cycle (M1) is sufficient.
+
+2. **Trend:** Examine $q_\nu$ in M3. Is a changing slope supported? Could the slope be nonzero even if $q_\nu$ is close to zero?
+
+In M3, the changing slope is not supported as the estimated slope disturbance variance is practically zero ($q_\nu$ = 1.879529e-12), indicating no empirical support for a time-varying slope.
+The slope could be nonzero even if $q_\nu$ is close to zero because setting $q_\nu = 0$ only forces the slope to remain constant from period to period. It doesn't restrict the slope itself to be zero. Because the initial slope is estimated freely via diffuse initialization, the level can still follow a constant, nonzero deterministic linear drift ($\mu_{t+1} = \mu_t + \nu$) even when $q_\nu$ is close to zero.
+
+3. **Cooling coefficient:** Compare M4 and M5 using $q_\beta$ and AIC. Is there evidence that the cooling coefficient needs to change over time?
+
+In M5, allowing the cooling coefficient to vary over time results in a strictly positive state disturbance variance ($q_\beta$ = 2.49689e-05), comnpared to the fixed variance of 0 in M4. AIC decreases, dropping from -3701.815 in M4 to -3972.577 in M5.
+There is evidence that the cooling coefficient needs to change over time as there is a large reduction in AIC.
+
+
+### 3.3 Diagnostics (4 points)
+
+**(d) Residual diagnostics (4 points).** For **M1–M5**, use the supplied `standardized_innovations()` function to:
+
+1. Plot the ACF and a normal Q–Q plot of the standardized innovations for each model.
+
+```{r}
+ids <- paste0("M", 1:5)
+lb_pvals <- numeric(length(ids))
+names(lb_pvals) <- ids
+
+par(mfrow = c(5, 2), mar = c(3, 3, 2, 1))
+for (id in ids) {
+  z <- standardized_innovations(fits[[id]])
+  acf(z, main = paste(id, "ACF"))
+  qqnorm(z, main = paste(id, "Normal Q-Q"))
+  qqline(z)
+  
+  lb <- Box.test(z, lag = 14, type = "Ljung-Box")
+  lb_pvals[id] <- lb$p.value
+}
+par(mfrow = c(1, 1))
+
+```
+
+2. Report the Ljung–Box p-value at lag 14 for each model.
+
+```{r}
+print(data.frame(Model = ids, Ljung_Box_pvalue = lb_pvals), row.names = FALSE)
+```
+
+3. Compare remaining serial correlation and departures from normality across the models.
+
+For remaining serial correlation:
+M1, M2, and M3 have no temperature variables, so there are large short-lag ACF spikes and Ljung–Box p-values close to 0 which is below the standard alpha level of 0.05. Allowing stochastic weekly seasonality (M2) or a stochastic slope (M3) fails to eliminate this weather-driven autocorrelation.
+Meanwhile, M4 includes heat and cool which absorbs much of the weather persistence over multiple days and raises the Ljung–Box p-value to 3.15e-12 which is below the standard alpha level of 0.05. For M5, the cooling coefficient is allowed to vary over time which further reduces residual autocorrelation and increases the p-value to 1.23e-06. However, because all p-values are still below 0.05, some statistically significant serial correlation still remains even in M5.
+
+For departures from normality:
+M1, M2, and M3 have no temperature variables, as stated previously, and they show pronounced S-shaped curves and heavy tails, especially strong upward deviations in the upper right tail and lower-tail departures.
+Meanwhile M4 adds fixed Heat and Cool effects that pull the central body of the standardized innovations much closer to the diagonal normal reference line, but heavy-tail departures are still present at the extremes.
+Lastly, M5 allows $\beta _{C,t}$ to adapt over time which gives the closest alignment to normality among all five models, with the upper-tail outliers compressed, but slight deviations in the extreme tails remain.
+
+
+### 3.4 Forecasting (15 points)
+
+**(e) Forecast comparison (10 points).** For each of the five models, use the supplied R functions to predict **July–December 2014 (184 days)** in two ways:
+
+1. **Six-month forecast:** Predict July–December from June 30 without updating the states using test-period demand.
+
+2. **Monthly-updated forecast:** Predict one month at a time. At each month-end, update the states using that month's observed demand before predicting the next month.
+
+Estimate the parameters once using the training sample. Both methods use the same 184 test dates and observed temperature exposures. Because the models predict $y_t=\log D_t$, **convert the predictions back to daily GWh** before calculating RMSE and MAE. For a normal prediction of log demand with mean $m_t$ and variance $F_t$, use the predicted mean
+
+$$
+\widehat D_t=\exp(m_t+F_t/2).
+$$
+
+The supplied `conditional_predictions()` function performs this conversion. Complete Table 2 using errors measured in **GWh**.
+
+```{r}
+ids <- paste0("M", 1:5)
+
+six <- setNames(lapply(ids, function(id)
+  conditional_predictions(fits[[id]], id, train, test,
+                          mode = "fixed_origin")), ids)
+monthly <- setNames(lapply(ids, function(id)
+  conditional_predictions(fits[[id]], id, train, test,
+                          mode = "monthly_update")), ids)
+
+accuracy <- function(p) c(RMSE = rmse(p$actual_GWh, p$prediction_GWh),
+                          MAE = mae(p$actual_GWh, p$prediction_GWh))
+
+result <- do.call(rbind, lapply(ids, function(id)
+  data.frame(Model = id,
+             Six_month_RMSE = accuracy(six[[id]])["RMSE"],
+             Six_month_MAE = accuracy(six[[id]])["MAE"],
+             Monthly_RMSE = accuracy(monthly[[id]])["RMSE"],
+             Monthly_MAE = accuracy(monthly[[id]])["MAE"])))
+print(result, row.names = FALSE)
+
+```
+
+**Table 2. Forecast accuracy — July–December 2014**
+
+\begingroup
+\small
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l r r r r@{}}
+\toprule
+Model & Six-month RMSE & Six-month MAE & Monthly-updated RMSE & Monthly-updated MAE \\
+\midrule
+M1 & 34.88862 & 30.08521 & 10.771209 & 7.659945 \\
+M2 & 34.88822 & 30.08489 & 10.771164 & 7.659901 \\
+M3 & 35.38552 & 30.25999 & 10.554648 & 7.443176 \\
+M4 & 15.80787 & 13.27211 & 4.875776 & 3.533913 \\
+M5 & 13.92991 & 11.82021 & 4.608358 & 3.345475 \\
+\bottomrule
+\end{tabular*}
+\endgroup
+
+**(f) Forecast evaluation (5 points).** Use the RMSE values in Table 2 to answer:
+
+1. **Seasonality:** Does letting the weekly pattern change improve forecasts? Compare M1 and M2.
+
+No, letting the weekly seasonal pattern change does not improve forecasts. In M2, the weekly pattern evolves stochastically leaving RMSE practically unchanged on both horizons at 34.88862 GWh in M1 compared to 34.88822 GWh in M2 for the six-month forecast, and for the monthly-updated forecast, 10.771209 GWh in M1 compared to 10.771164 GWh in M2.
+
+2. **Trend:** Does adding the slope improve forecasts? Compare M2 and M3.
+
+Adding the slope slightly improves one-month-ahead forecasts when updated monthly, but is detrimental to long-horizon fixed-origin forecasts. For M3, adding a slope state increase the six-month RMSE from 34.88822 GWh in M2 to 35.38552 GWh in M3. However, on the monthly-updated horizon, the RMSE in the M3 slightly decreases, dropping from 10.771164 GWh in M2 to 10.554648 GWh in M3.
+
+3. **Temperature:** Does adding heating and cooling exposure improve forecasts? Compare M2 and M4.
+
+Adding heating and cooling exposure improves forecasts on both the six-month and monthly-updated horizons. When Heat and Cool exposures are added in M4, there is a large accuracy gain across the models, as it cuts six-month RMSE by more than half, from 34.88822 GWh in M2 down to 15.80787 GWh in M4, and monthly-updated RMSE is also cut by more than half, from 10.771164 GWh down to 4.875776 GWh.
+
+4. **Changing coefficient:** Does allowing the cooling coefficient to change improve forecasts? Compare M4 and M5.
+
+Allowing the cooling coefficient to change improves forecasts across both the six-month and monthly-updated horizons. Allowing the cooling coefficient $\beta _{C,t}$ to evolve over time in M5 further reduces six-month RMSE, from 15.80787 GWh in M4 to 13.92991 GWh in M5, and lowers monthly-updated RMSE, from 4.875776 GWh down to 4.608358 GWh, making M5 the best-performing forecasting model overall.
+
+
+For each comparison, discuss both the six-month and monthly-updated RMSE.
+
+### 3.5 Understanding filtering and smoothing (10 points)
+
+**(g) Filtering and smoothing a time-varying coefficient (10 points).** For M5, use the training sample to produce two aligned plots for **September 1, 2013–February 28, 2014**:
+
+1. The filtered and smoothed cooling coefficient $\beta_{C,t}$, with a shaded 95% pointwise interval for the filtered estimate.
+
+```{r}
+kfs_M5 <- KFAS::KFS(fits$M5$model,
+                    filtering = "state",
+                    smoothing = "state")
+
+state_names <- colnames(fits$M5$model$T)
+idx_cool <- which(state_names == "Cool")
+
+beta_filt <- kfs_M5$att[, idx_cool]
+sd_filt   <- sqrt(kfs_M5$Ptt[idx_cool, idx_cool, ])
+ci_lower  <- beta_filt - 1.96 * sd_filt
+ci_upper  <- beta_filt + 1.96 * sd_filt
+
+beta_smooth <- kfs_M5$alphahat[, idx_cool]
+
+win <- which(train$Date >= as.Date("2013-09-01") &
+             train$Date <= as.Date("2014-02-28"))
+dates_win <- train$Date[win]
+
+ylim_beta <- range(c(ci_lower[win], ci_upper[win], beta_smooth[win]))
+plot(dates_win, beta_filt[win], type = "n", ylim = ylim_beta,
+     xlab = "", ylab = expression(beta[C,t]),
+     main = "M5 Cooling Coefficient: Filtered vs. Smoothed (Sept 2013–Feb 2014)")
+
+polygon(c(dates_win, rev(dates_win)),
+        c(ci_lower[win], rev(ci_upper[win])),
+        col = rgb(0.27, 0.51, 0.71, 0.25), border = NA)
+
+lines(dates_win, beta_filt[win], col = "skyblue", lwd = 2)
+lines(dates_win, beta_smooth[win], col = "lightgreen", lwd = 2, lty = 2)
+abline(h = 0, col = "gray60", lty = 3)
+
+legend("topleft",
+       legend = c("Filtered Estimate",
+                  "95% Filtered Confidence Band",
+                  "Smoothed Estimate"),
+       col = c("skyblue", rgb(0.27, 0.51, 0.71, 0.25), "lightgreen"),
+       lty = c(1, NA, 2), lwd = c(2, NA, 2),
+       pch = c(NA, 15, NA), pt.cex = 1.8, bty = "n")
+
+```
+
+
+2. Daily cooling exposure $\operatorname{Cool}_t$ over the same dates.
+
+```{r}
+plot(dates_win, train$Cool[win], type = "h", col = "gold", lwd = 1.5,
+     xlab = "Date", ylab = expression(Cool[t] ~ "(°C above 18°C)"),
+     main = "Daily Cooling Exposure (Sep 2013 – Feb 2014)")
+
+```
+
+
+Using the plots, answer these questions:
+
+1. Compare a period of low cooling exposure in **September–November** with a period of higher exposure in **December–February**. When can observed demand provide more information about $\beta_{C,t}$? Relate your answer to the width of the filtered uncertainty band.
+
+During September–November, daily cooling exposure is near zero on most days, whereas during December–February have large spikes in the daily cooling exposure. Because the daily cooling exposure acts as the observation loading on $\beta _{C,t}$ in the observation equation, observed demand $y_t$ provides substantially more information about $\beta _{C,t}$ during December–February when the daily cooling exposure is high. When the daily cooling exposure is 0 in September–November, the filter receives virtually no signal to update $\beta _{C,t}$ while random-walk state shocks ($q_\beta $) continue to accumulate, causing the 95% filtered uncertainty band to widen steadily across spring. Once the temperatures are high in December–February, informative high-temperature observations sharply reduce state uncertainty and narrow the filtered confidence band.
+
+2. Identify a period in which the filtered and smoothed coefficient estimates differ. Which observations are available to the smoother but not to the filter at that date? Explain why this difference matters when interpreting the historical coefficient.
+
+The filtered and smoothed estimates differ most noticeably during September–December in the months leading up to the high temperatures while the filtered estimate stays flat at its low winter/spring level, the smoothed estimate begins increasing earlier. At any date, the filter conditions only on past and current observations while the smoother uses all future training observations, including the high temperature days in January–February 2014. This distinction matters for historical interpretation because the smoother uses subsequent January-February data to infer retrospectively that cooling sensitivity had already begun increasing during September-December when the daily cooling exposure was too low for the real-time filter to detect it, making smoothed estimates ideal for retrospective historical analysis, while filtered estimates reflect real-time information available at a date without look-ahead bias.
+
+Use training observations only. Smoothed states must not be used to produce test-period forecasts.
+
+\newpage
+
+## Appendix A — R model specification and estimation code
+
+The following code implements the five models exactly as specified above. The QMD contains these functions in its setup chunk so that the modeling and prediction exercises do not require a separate R file. The examples below show the model construction and the calls for estimating **each** candidate. The full estimation helper `fit_one()` is also supplied in the QMD. Run the data-preparation code in Question 3 before fitting any model.
+
+### A.1 Building M1–M5
+
+The components `SSMtrend()`, `SSMseasonal()`, and `SSMregression()` define the level/trend, weekly seasonality, and temperature coefficient states. Each component's `Q` determines whether its disturbances are fixed at zero or estimated. In every model, `v[1]` is the observation variance $H$.
+
+```{r}
+#| label: model-builders-reference
+#| eval: false
+# All variance parameters are passed on the log scale.
+# The supplied setup already defines this identical make_model() helper.
+make_model <- function(id, dat, log_variances) {
+  v <- exp(log_variances)
+  switch(id,
+    # M1: local level; deterministic weekly seasonality
+    M1 = KFAS::SSModel(y ~ -1 +
+      KFAS::SSMtrend(1, Q = list(v[2])) +
+      KFAS::SSMseasonal(7, sea.type = "dummy", Q = 0) + Holiday,
+      data = dat, H = v[1]),
+
+    # M2: local level; stochastic weekly seasonality
+    M2 = KFAS::SSModel(y ~ -1 +
+      KFAS::SSMtrend(1, Q = list(v[2])) +
+      KFAS::SSMseasonal(7, sea.type = "dummy", Q = v[3]) + Holiday,
+      data = dat, H = v[1]),
+
+    # M3: local linear trend; stochastic weekly seasonality
+    M3 = KFAS::SSModel(y ~ -1 +
+      KFAS::SSMtrend(2, Q = list(v[2], v[3])) +
+      KFAS::SSMseasonal(7, sea.type = "dummy", Q = v[4]) + Holiday,
+      data = dat, H = v[1]),
+
+    # M4: M2 with fixed heating and cooling coefficients
+    M4 = KFAS::SSModel(y ~ -1 +
+      KFAS::SSMtrend(1, Q = list(v[2])) +
+      KFAS::SSMseasonal(7, sea.type = "dummy", Q = v[3]) +
+      Holiday + Heat + Cool, data = dat, H = v[1]),
+
+    # M5: M2 with a fixed heating and a changing cooling coefficient
+    M5 = KFAS::SSModel(y ~ -1 +
+      KFAS::SSMtrend(1, Q = list(v[2])) +
+      KFAS::SSMseasonal(7, sea.type = "dummy", Q = v[3]) +
+      Holiday + Heat + KFAS::SSMregression(~ Cool, Q = v[4]),
+      data = dat, H = v[1])
+  )
+}
+```
+
+### A.2 Estimating each model
+
+The supplied `fit_one()` function estimates the unknown disturbance variances by maximum likelihood, using multiple starting values. The same training observations are used for all five models.
+
+```{r}
+#| label: fitting-models-reference
+#| eval: false
+# M1 — deterministic weekly seasonality
+fit_M1 <- fit_one("M1", train)
+
+# M2 — stochastic weekly seasonality
+fit_M2 <- fit_one("M2", train)
+
+# M3 — local linear trend
+fit_M3 <- fit_one("M3", train)
+
+# M4 — fixed heating/cooling coefficients
+fit_M4 <- fit_one("M4", train)
+
+# M5 — time-varying cooling coefficient
+fit_M5 <- fit_one("M5", train)
+
+# Example: inspect convergence and estimated disturbance variances
+fit_M1$optim.out$convergence
+variance_table(fit_M1, "M1")
+```
+
+Use the fitted objects to complete the requested comparisons, plots, diagnostics, and predictions. The appendix provides model construction and estimation—not the answers or interpretation.
+
+
+### A.3 Forecasting all five models
+
+The function `conditional_predictions()` is supplied in the setup code. The following commands calculate the results for Table 2. No forecasting algorithm needs to be written from scratch.
+
+```{r}
+#| label: forecast-code-reference
+#| eval: false
+ids <- paste0("M", 1:5)
+fits <- setNames(lapply(ids, function(id) fit_one(id, train)), ids)
+
+six <- setNames(lapply(ids, function(id)
+  conditional_predictions(fits[[id]], id, train, test,
+                          mode = "fixed_origin")), ids)
+monthly <- setNames(lapply(ids, function(id)
+  conditional_predictions(fits[[id]], id, train, test,
+                          mode = "monthly_update")), ids)
+
+accuracy <- function(p) c(RMSE = rmse(p$actual_GWh, p$prediction_GWh),
+                          MAE = mae(p$actual_GWh, p$prediction_GWh))
+
+result <- do.call(rbind, lapply(ids, function(id)
+  data.frame(Model = id,
+             Six_month_RMSE = accuracy(six[[id]])["RMSE"],
+             Six_month_MAE = accuracy(six[[id]])["MAE"],
+             Monthly_RMSE = accuracy(monthly[[id]])["RMSE"],
+             Monthly_MAE = accuracy(monthly[[id]])["MAE"])))
+print(result, row.names = FALSE)
+```
+
+### A.4 Model diagnostics
+
+```{r}
+#| label: model-diagnostic-code-reference
+#| eval: false
+for (id in ids) {
+  z <- standardized_innovations(fits[[id]])
+  par(mfrow = c(1, 2))
+  acf(z, main = paste(id, "ACF"))
+  qqnorm(z, main = paste(id, "Normal Q-Q"))
+  qqline(z)
+  print(Box.test(z, lag = 14, type = "Ljung-Box"))
+}
+par(mfrow = c(1, 1))
+```

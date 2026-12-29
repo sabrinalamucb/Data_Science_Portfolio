@@ -1,0 +1,1423 @@
+---
+title: "Assignment 4 — Modules 7–8: Dynamic Regression, Exponential Smoothing, and Prophet"
+subtitle: "Applied Time Series Analysis and Forecasting (W271)"
+author: "Prof. Majid Makinayeri"
+format:
+  pdf:
+    toc: true
+    toc-depth: 2
+    fig-align: center
+    pdf-engine: xelatex
+    keep-tex: true
+    fontsize: 10pt
+    geometry: margin=0.85in
+    colorlinks: true
+    code-overflow: wrap
+execute:
+  echo: true
+  warning: false
+  message: false
+  error: false
+---
+
+
+
+## Submission
+
+Submit one PDF containing all derivations, code, tables, figures, and written responses.
+
+| Question | Points |
+|---|---:|
+| Question 1: ARDL analysis | 25 |
+| Question 2: Omitted dynamics in time-series regression | 25 |
+| Question 3: CO2 forecasting comparison | 50 |
+| **Total** | **100** |
+
+## Question 1 — Dynamic Responses and Forecasting in an ARDL Model (25 points)
+
+Consider the ARDL(2,2) model
+
+$$
+y_t
+=
+\alpha+\phi_1y_{t-1}+\phi_2y_{t-2}
++\beta_0x_t+\beta_1x_{t-1}+\beta_2x_{t-2}+u_t,
+$$
+
+with
+
+$$
+\phi_1=0.5,\qquad \phi_2=0.2,
+\qquad
+\beta_0=2,\qquad \beta_1=1,\qquad \beta_2=0.5.
+$$
+
+Treat the coefficients as known. Show your reasoning and calculations; you may use R where useful.
+
+### (a) Stability — 4 points
+
+Determine whether the ARDL(2,2) model is **stable**.
+
+- Show the condition or calculation you use to assess stability.
+
+The condition for an ARDL model to be stable is if the roots of its characteristic polynomial lie outside the unit circle, or if the roots of the inverse characteristic equation ($z^2 - \phi_1 z - \phi_2 = 0$) lie inside the unit circle (|z| < 1).
+
+For a second-order AR process, the necessary conditions with the coefficients are:
+1.$\phi_1 + \phi_2 < 1$
+2. $\phi_2 - \phi_1 < 1$
+3. $|\phi_2| < 1$
+
+As the model is a second-order AR process, we use this criteria and plug in the corresponding values.
+1. $0.5 + 0.2 = 0.7 < 1$
+2. $0.2 - 0.5 = -0.3 < 1$
+3. $|0.2| = 0.2 < 1$
+Each condition is satisfied and so the model is stable.
+
+- Based on your result, explain what stability implies for the effect of a **temporary change in $x$** as the horizon increases.
+
+Since it was determined that the model is stable, any temporary change in x as the horizon increases will have a transitory effect on $y_t$ as the $\frac{\partial y_{t+s}}{\partial x_{t}}$ will exponentially decay and converge toward zero which means that the model has a "memory" that fades over time allowing y to return back to its long-run equilibrium level once the temporary shock passes.
+
+### (b) Temporary shock — a one-off change (7 points)
+
+Suppose $x_t$ increases by one unit **at time $t$ only**, while all other values of $x$ remain unchanged.
+
+Let
+
+$$
+r_k=\frac{\partial y_{t+k}}{\partial x_t}
+$$
+
+denote the response $k$ periods after the shock.
+
+- Derive the recursion for $r_k$ and calculate $r_0,\ldots,r_6$.
+
+Recursion derivation for $r_k$:
+$y_t=\alpha+\phi_1y_{t+k-1}+\phi_2y_{t+k-2} +\beta_0x_{t+k}+\beta_1x_{t+k-1}+\beta_2x_{t+k-2}+u_{t+k}$
+
+For the k periods, at k = 0, $r_0 = \beta_0$, at k = 1, $r_1 = \beta_1 + \phi_1r_0$ at k = 1, $r_2 = \beta_2 + \phi_2r_0 +\phi_1r_1$ at k = 2, and $r_k =  \phi_2r_{k-2}+\phi_1r_{k-1}$ at $k \geq 3$
+
+r0 calculation:
+
+$r_0 = \beta_0 = 2$
+
+r1 calculation:
+
+$r_1 = \beta_1 + \phi_1r_0 = 1+ 0.5(2) = 2$
+
+r2 calculation:
+
+$r_2 = \beta_2 + \phi_2r_0 +\phi_1r_1 = 0.5 + 0.2(2) + 0.5(2) = 1.9$
+
+r3 calculation:
+
+$r_3 =  \phi_2r_{3-2}+\phi_1r_{3-1} = \phi_2r_{1}+\phi_1r_{2} = 0.2(2) + 0.5(1.9) = 1.35$
+
+r4 calculation:
+
+$r_4 =  \phi_2r_{4-2}+\phi_1r_{4-1} = \phi_2r_{2}+\phi_1r_{3} = 0.2(1.9) + 0.5(1.35) = 1.055$ 
+
+r5 calculation:
+
+$r_5 =  \phi_2r_{5-2}+\phi_1r_{5-1} = \phi_2r_{3}+\phi_1r_{4} = 0.2(1.35) + 0.5(1.055) = 0.7975$
+
+r6 calculation:
+
+$r_6 =  \phi_2r_{6-2}+\phi_1r_{6-1} = \phi_2r_{4}+\phi_1r_{5} = 0.2(1.055) + 0.5(0.7975) = 0.60975$
+
+
+- What is the **impact effect**, $r_0$?
+
+The impact effect, $r_0$ is 2.
+
+- What happens to $r_k$ as $k\to\infty$? Explain why a one-off change in $x$ leaves no permanent effect on the level of $y$.
+
+As k approaches infinity, $r_k$ decreases towards 0. A one-off change in $x$ leaves no permanent effect on the level of $y$ because the AR component of the ARDL model is stable as the necessary conditions for the coefficients of this second-order AR process is satisfied as established above.
+
+### (c) Permanent shock — a lasting change (8 points)
+
+Now suppose $x$ increases by one unit **from time $t$ onward** and remains one unit higher.
+
+- Explain how the permanent-shock response is related to the temporary-shock responses from part (b), and calculate the change in $y$ at $t,t+1,\ldots,t+6$.
+
+A permanent shock can be seen as a sequence of ongoing temporary shocks. Since it is an ARDL model, the change in $y$ or $\Delta y$ at $t,t+1,\ldots,t+6$ can be written as $\Delta y_{t+k} = \sum_{j=0}^{min(k,2)} \beta_j+\phi_1\Delta y_{t+k-1}+\phi_2\Delta y_{t+k-2}$. It can also be treated as the sum of the temporary shock responses since the model is linear so it can be written as $\Delta y_{t+k} = r_0 + r_1 + ... + r_k$. 
+
+For t:
+$\Delta y_t = r_0 = 2$
+
+For t+1:
+$\Delta y_{t+1} = r_0 + r_1 = 2 + 2 = 4$
+
+For t+2:
+$\Delta y_{t+2} = r_0 + r_1 + r_2 = 2 + 2 + 1.9 = 5.9$
+
+For t+3:
+$\Delta y_{t+3} = r_0 + r_1 + r_2 + r_3 = 2 + 2 + 1.9 + 1.35 = 7.25$ 
+
+For t+4:
+$\Delta y_{t+4} = r_0 + r_1 + r_2 + r_3 + r_4 = 2 + 2 + 1.9 + 1.35 + 1.055 = 8.305$ 
+
+For t+5:
+$\Delta y_{t+5} = r_0 + r_1 + r_2 + r_3 + r_4 + r_5 = 2 + 2 + 1.9 + 1.35 + 1.055 + 0.7975 = 9.1025$ 
+
+For t+6:
+$\Delta y_{t+6} = r_0 + r_1 + r_2 + r_3 + r_4 + r_5 + r_6 = 2 + 2 + 1.9 + 1.35 + 1.055 + 0.7975 + 0.60975 = 9.71225$
+
+- Calculate the **long-run multiplier** for the coefficients above. Interpret the result as the eventual change in the **level of $y$** following a permanent one-unit increase in $x$.
+
+The Long run multiplier = $\frac{\beta_0 + \beta_1 + \beta_2}{1-\phi_1-\phi_2} = \frac{2 + 1 + 0.5}{1-0.5-0.2} = \frac{3.5}{0.3} = \frac{35}{3} = 11\frac23$
+
+So as there is a permanent one-unit increase in $x$, y will have temporary changes but then increase by $11\frac23$ from its baseline level and steadily stay around that value in the long-run.
+ 
+- Create one figure with two panels showing:
+  1. the **temporary-shock response**, and
+  2. the **permanent-shock response**
+  for horizons $0,\ldots,20$. Label the axes clearly, briefly explain the difference between the two patterns, and include the code used to produce the figure.
+  
+```{r}
+phi1 <- 0.5
+phi2 <- 0.2
+b0 <- 2.0
+b1 <- 1.0
+b2 <- 0.5
+horizons <- 0:20
+
+temporary_shocks <- numeric(21)
+temporary_shocks[1] <- b0                      
+temporary_shocks[2] <- phi1 * temporary_shocks[1] + b1        
+temporary_shocks[3] <- phi1 * temporary_shocks[2] + phi2 * temporary_shocks[1] + b2
+for (k in 4:21) {
+  temporary_shocks[k] <- phi1 * temporary_shocks[k-1] + phi2 * temporary_shocks[k-2]
+}
+
+permanent_shocks <- cumsum(temporary_shocks)
+
+par(mfrow=c(1, 2))
+
+plot(horizons, temporary_shocks, type="b", pch=19, col="blue", ylim=c(0, 2.5),
+     xlab="Horizon", ylab="Response", main="Temporary Shock Response")
+grid()
+
+plot(horizons, permanent_shocks, type="b", pch=19, col="red", ylim=c(0, 13),
+     xlab="Horizon", ylab="Cumulative Response", main="Permanent Shock Response")
+abline(h=11.6667, lty=2, col="darkgray") 
+grid()
+
+```
+
+The pattern of the temporary shock response is a decreasing exponential curve that hits its limit at y = 0 while the pattern of the permanent shock response is an increasing curve that converges at an asymptote just under y = 12. The temporary shock decreases while the permanent shock increases as the permanent shock is cumulative while the temporary shock is not.
+
+### (d) Forecasting from the model — 6 points
+
+Suppose the forecast origin is time $T$. All observations through $T$ are available, and the future predictor values $x_{T+1}$ and $x_{T+2}$ are known.
+
+Let $I_T$ denote the information available at $T$, including these known future predictor values. Assume
+
+$$
+E(u_{T+h}\mid I_T)=0,
+\qquad h>0.
+$$
+
+- Write the **one-step-ahead forecast** $\widehat y_{T+1\mid T}$.
+
+The one step ahead forecast is derived by taking the $E(y_{T+1}|T)$ which is:
+$\widehat y_{T+1\mid T} = \alpha + \phi_1y_T + \phi_2y_{T-1} + \beta_0x_{T+1} + \beta_1x_T + \beta_2x_{T-2}$
+
+- Write the **two-step-ahead forecast** $\widehat y_{T+2\mid T}$.
+
+Similarly to the one step ahead forecast, the two-step ahead forecast is derived by shifting the equation forward by two periods which yields:
+
+$y_{T+2}=\alpha +\phi _{1}y_{T+1}+\phi _{2}y_{T}+\beta _{0}x_{T+2}+\beta _{1}x_{T+1}+\beta _{2}x_{T}+u_{T+2}$
+
+and after taking the $E(y_{T+2}|T)$ of it, it yields:
+$\widehat y_{T+2\mid T} = \alpha + \phi_1\widehat y_{T+1\mid T} + \phi_2y_T + \beta_0x_{T+2} + \beta_1x_{T+1} + \beta_2x_{T}$
+
+- When computing the two-step forecast, what replaces the unknown $y_{T+1}$?
+
+$\widehat y_{T+1\mid T}$ replaces the unknown $y_{T+1}$ as it is the conditional expectation of the unknown and minimizes the MSE baseed on the information that is given.
+
+\newpage
+
+
+
+## Question 2 — Omitted Dynamics in Time-Series Regression (25 points)
+
+Dynamic regression models can include both **lagged predictors** and **lagged values of the response**. Omitting either type of dynamics can affect the estimated relationships, especially when the predictor itself is persistent.
+
+In this question, data are generated from
+
+$$
+x_t=\rho x_{t-1}+v_t,
+\qquad
+\rho\in\{0,0.8\},
+$$
+
+and
+
+$$
+y_t
+=
+0.5y_{t-1}
++2x_t
++x_{t-1}
++\varepsilon_t,
+$$
+
+where
+
+$$
+v_t\overset{\mathrm{iid}}{\sim}N(0,1-\rho^2),
+\qquad
+\varepsilon_t\overset{\mathrm{iid}}{\sim}N(0,1),
+$$
+
+and the two innovation sequences are independent.
+
+The generating coefficients are $b_0=2$, $b_1=1$, and $c=0.5$.
+
+The case $\rho=0$ produces a predictor with no persistence, while $\rho=0.8$ produces a highly persistent predictor.
+
+For each value of $\rho$, generate **500 independent datasets**. For each dataset, begin the simulated path at
+
+$$
+x_0=y_0=0,
+$$
+
+generate **200 burn-in observations**, discard them, and then retain the next **100 observations** for estimation. Fit all four models to these same 100 observations, using the final burn-in observation for the first lagged values.
+
+Set `set.seed(272)` once before the simulation and do not reset the seed inside the replication loop.
+
+In every replication, fit the following four models by OLS. Include an intercept in every model.
+
+| Model | Fitted specification |
+|---|---|
+| **Static** | $y_t=a+b_0x_t+u_t$ |
+| **Distributed lag (DL)** | $y_t=a+b_0x_t+b_1x_{t-1}+u_t$ |
+| **Lagged-$y$** | $y_t=a+b_0x_t+c\,y_{t-1}+u_t$ |
+| **ARDL** | $y_t=a+b_0x_t+b_1x_{t-1}+c\,y_{t-1}+u_t$ |
+
+The simulation code needed to generate correctly aligned datasets is provided in **Appendix A**. A worked example and a template for repeating the experiment are also provided.
+
+```{r}
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+
+simulate_ardl <- function(n = 100, burn = 200, rho) {
+  total <- burn + n
+  x <- y <- numeric(total + 1L)
+  v <- rnorm(total, sd = sqrt(1 - rho^2))
+  epsilon <- rnorm(total, sd = 1)
+
+  for (t in seq_len(total)) {
+    x[t + 1L] <- rho * x[t] + v[t]
+    y[t + 1L] <- 0.5 * y[t] + 2 * x[t + 1L] +
+      x[t] + epsilon[t]
+  }
+
+  keep <- burn + seq_len(n)
+  data.frame(
+    y = y[keep + 1L], x = x[keep + 1L],
+    x_lag = x[keep], y_lag = y[keep]
+  )
+}
+```
+
+```{r}
+set.seed(272)
+N <- 500L
+
+results_list <- list()
+counter <- 1
+
+for (rho in c(0, 0.8)) {
+  for (replicate_id in seq_len(N)) {
+    dat <- simulate_ardl(rho = rho)
+
+    #Fitting the four models
+    fit_static <- lm(y ~ x, data = dat)
+    fit_dl     <- lm(y ~ x + x_lag, data = dat)
+    fit_lagged <- lm(y ~ x + y_lag, data = dat)
+    fit_ardl   <- lm(y ~ x + x_lag + y_lag, data = dat)
+    
+    results_list[[counter]] <- data.frame(
+      rho = rho, replicate = replicate_id,
+      Model = c("Static", "DL", "DL", "Lagged-y", "Lagged-y", "ARDL", "ARDL", "ARDL"),
+      Coefficient = c("b0", "b0", "b1", "b0", "c", "b0", "b1", "c"),
+      Estimate = c(
+        coef(fit_static)["x"],
+        coef(fit_dl)["x"], coef(fit_dl)["x_lag"],
+        coef(fit_lagged)["x"], coef(fit_lagged)["y_lag"],
+        coef(fit_ardl)["x"], coef(fit_ardl)["x_lag"], coef(fit_ardl)["y_lag"]
+      )
+    )
+    counter <- counter + 1
+  }
+}
+
+sim_results <- bind_rows(results_list)
+
+```
+
+### (a) Coefficient recovery — 12 points
+
+For each slope coefficient listed below, let $\widehat b_r$ denote its estimate in replication $r$. Calculate
+
+$$
+\begin{aligned}
+\text{Monte Carlo mean:}\qquad
+\overline{\widehat b}
+&=\frac{1}{500}\sum_{r=1}^{500}\widehat b_r,\\[6pt]
+\text{Empirical SD:}\qquad
+s_{\widehat b}
+&=\sqrt{\frac{1}{499}\sum_{r=1}^{500}
+\left(\widehat b_r-\overline{\widehat b}\right)^2}.
+\end{aligned}
+$$
+
+Fit an intercept in every model, but do not summarize its estimates. The empirical standard deviation is the standard deviation of the 500 slope estimates, not the standard error from an individual regression.
+
+```{r}
+summary_tables <- sim_results %>%
+  group_by(rho, Model, Coefficient) %>%
+  summarise(
+    Mean = mean(Estimate),
+    SD = sd(Estimate),
+    .groups = "drop"
+  ) %>%
+  mutate(Generating_Value = case_when(
+    Coefficient == "b0" ~ 2.0,
+    Coefficient == "b1" ~ 1.0,
+    Coefficient == "c"  ~ 0.5
+  )) %>%
+  select(rho, Model, Coefficient, Generating_Value, Mean, SD)
+
+summary_rho_0   <- summary_tables %>% filter(rho == 0.0) %>% select(-rho)
+summary_rho_0.8 <- summary_tables %>% filter(rho == 0.8) %>% select(-rho)
+
+print("Rho = 0 table:")
+print(summary_rho_0)
+print("Rho = 0.8 table:")
+print(summary_rho_0.8)
+```
+
+Complete the following table **separately for $\rho=0$ and $\rho=0.8$**.
+
+$\rho = 0$ table:
+
+| Model | Coefficient | Generating value | Monte Carlo mean | Empirical SD |
+|---|---|---:|---:|---:|
+| Static | $b_0$ | 2 | `r summary_rho_0$Mean[8]`  | `r summary_rho_0$SD[8]` |
+| DL | $b_0$ | 2 | `r summary_rho_0$Mean[4]` | `r summary_rho_0$SD[4]` |
+| DL | $b_1$ | 1 | `r summary_rho_0$Mean[5]` | `r summary_rho_0$SD[5]` |
+| Lagged-$y$ | $b_0$ | 2 | `r summary_rho_0$Mean[6]` | `r summary_rho_0$SD[6]` |
+| Lagged-$y$ | $c$ | 0.5 | `r summary_rho_0$Mean[7]` | `r summary_rho_0$SD[7]` |
+| ARDL | $b_0$ | 2 | `r summary_rho_0$Mean[1]` | `r summary_rho_0$SD[1]` |
+| ARDL | $b_1$ | 1 | `r summary_rho_0$Mean[2]` | `r summary_rho_0$SD[2]` |
+| ARDL | $c$ | 0.5 | `r summary_rho_0$Mean[3]` | `r summary_rho_0$SD[3]` |
+
+$\rho = 0.8$ table:
+
+| Model | Coefficient | Generating value | Monte Carlo mean | Empirical SD |
+|---|---|---:|---:|---:|
+| Static | $b_0$ | 2 | `r summary_rho_0.8$Mean[8]` | `r summary_rho_0.8$SD[8]` |
+| DL | $b_0$ | 2 | `r summary_rho_0.8$Mean[4]` | `r summary_rho_0.8$SD[4]` |
+| DL | $b_1$ | 1 | `r summary_rho_0.8$Mean[5]` | `r summary_rho_0.8$SD[5]` |
+| Lagged-$y$ | $b_0$ | 2 | `r summary_rho_0.8$Mean[6]` | `r summary_rho_0.8$SD[6]` |
+| Lagged-$y$ | $c$ | 0.5 | `r summary_rho_0.8$Mean[7]` | `r summary_rho_0.8$SD[7]` |
+| ARDL | $b_0$ | 2 | `r summary_rho_0.8$Mean[1]` | `r summary_rho_0.8$SD[1]` |
+| ARDL | $b_1$ | 1 | `r summary_rho_0.8$Mean[2]` | `r summary_rho_0.8$SD[2]` |
+| ARDL | $c$ | 0.5 | `r summary_rho_0.8$Mean[3]` | `r summary_rho_0.8$SD[3]` |
+
+
+Also produce one boxplot figure showing the distributions of the estimated coefficients across models, with panels by coefficient and $\rho$. Mark the corresponding generating coefficient value in each panel. Use @fig-q2-example as a layout guide; its values are artificial.
+
+```{r}
+plot_data <- sim_results %>%
+  mutate(
+    rho_facet = paste0("rho = ", rho),
+    coef_facet = case_when(
+      Coefficient == "b0" ~ "Current x: b0",
+      Coefficient == "b1" ~ "Lagged x: b1",
+      Coefficient == "c"  ~ "Lagged y: c"
+    ),
+    Model = factor(Model, levels = c("Static", "DL", "Lagged-y", "ARDL"))
+  )
+
+ref_lines <- data.frame(
+  coef_facet = c("Current x: b0", "Lagged x: b1", "Lagged y: c"),
+  true_val = c(2.0, 1.0, 0.5)
+)
+
+ggplot(plot_data, aes(x = Model, y = Estimate)) +
+  geom_boxplot(fill = "lightblue", outlier.size = 0.6, alpha = 0.8) +
+  facet_grid(coef_facet ~ rho_facet, scales = "free_y") +
+  geom_hline(data = ref_lines, aes(yintercept = true_val), 
+             color = "red", linetype = "dashed", linewidth = 0.6) +
+  labs(
+    x = "Fitted model", 
+    y = "Coefficient estimate value",
+    title = "Distribution of Estimated Coefficients across Models"
+  ) +
+  theme_bw() +
+  theme(strip.text.y = element_text(angle = 270))
+```
+
+
+If a coefficient is omitted from a model, treat it as **not estimated**, not as an estimate of zero.
+
+Include the R code used for the simulation and summaries.
+
+\newpage
+
+![Illustrative layout using artificial values, not the assignment's simulation results. Rows show the three coefficients; columns show the two values of $\rho$. Dashed lines mark the generating values, and blank positions indicate coefficients absent from a model.](images/q2-boxplot-layout-example.png){#fig-q2-example width=90% fig-pos="H"}
+
+### (b) Interpret the results — 13 points
+
+Use your tables and boxplots from part (a) to support your answers.
+
+```{r}
+print("Rho = 0 table:")
+print(summary_rho_0)
+print("Rho = 0.8 table:")
+print(summary_rho_0.8)
+```
+
+
+1. **Recovering the coefficients (5 points).** For both $\rho=0$ and $\rho=0.8$:
+
+   - **ARDL:** Compare the Monte Carlo means of $b_0,b_1,c$ with their generating values $2,1,0.5$. How closely does the model recover these coefficients?
+   The Monte Carlo means of $b_0,b_1,c$ closely recover the coefficients for both $\rho s$ as the generating values are $2,1,0.5$, respectively, with the means being within 0.05 of the generating values.
+   
+   - **DL:** Compare the Monte Carlo means of $b_0,b_1$ with $2,1$. Briefly explain how omitting $y_{t-1}$ affects the estimates.
+   
+   At $\rho = 0$, the Monte Carlo mean of $b_0$ is close to its generating value of $2$ but the mean of $b_1$ is rather far from its generating value of $1$ as it is almost double the value of the generating value. This is due to this model omitting $y_{t-1}$ because it contains the term $2x_{t-1}$ so when $y_{t-1}$ is omitted, the $2x_{t-1}$ term absorbs the effect of the omission and the estimate is greater than the generating value.
+   As for $\rho = 0.8$, the Monte Carlo mean of $b_0$ is less accurate than at $\rho = 0$ and the mean of $b_1$ follows this trend as well as it is further from the generating value compared to at $\rho = 0$. This is because $x_t$ and $x_{t-1}$ are strongly correlated so it causes the effect of the omission to effect both terms much more than at $\rho = 0$.
+   
+   - **Lagged-$y$:** Compare the Monte Carlo means of $b_0,c$ with $2,0.5$. Briefly explain how omitting $x_{t-1}$ affects the estimates.
+   
+   At $\rho = 0$, the Monte Carlo mean of $b_0$ is close to its generating value of $2$ but the mean of $c$ is not as close to its generating value of $0.5$. As for $\rho = 0.8$, the Monte Carlo mean of $b_0$ is less close to its generating value while the the mean of $b_1$ is closer to its generating value but it is still not quite accurate. These discrepancies are due to the $x_{t-1}$ term being omitted from the model.
+
+2. **Predictor persistence (5 points).** Compare the results for $\rho=0$ and $\rho=0.8$:
+
+   - **Static:** How does the Monte Carlo mean of $b_0$ change? Explain why predictor persistence matters when the lagged terms are omitted.
+   
+   At $\rho = 0$, the Monte Carlo mean of $b_0$ is quite close to its generating value but at $\rho = 0.8$, the mean increases and goes away from the generating value. Predictor persistence matters when the lagged terms are omitted because as seen in this case, when $\rho = 0.8$ the present $x_t$ is correlated with its past terms and $y_{t-1}$ as well. So when all lagged terms are omitted, $x_t$ absorbs the entire history of the process, which severely inflates the estimate.
+   
+   - **DL and ARDL:** How do the empirical SDs of $\widehat b_0$ and $\widehat b_1$ change? Explain what this indicates about the precision of the estimated current and lagged predictor effects.
+   
+   For the DL and ARDL model, at $\rho = 0$ the empirical SDs of $\widehat b_0$ and $\widehat b_1$ are less than and closer to zero compared to the empirical SDs at $\rho = 0.8$ with this effect more prominent in the DL model. At $\rho = 0.8$, there is high persistence which introduces strong multicolinearity between $x_t$ and $x_{t-1}$. In the DL model, the colinearity and omitted-variable error term are present which hinders the estimation precision and inflates the empirical SD. The correctly specified ARDL model estimates the parameter variance much better.
+ 
+3. **Assessing the full model (3 points).** Identify one model and persistence setting where a coefficient's Monte Carlo mean is close to its generating value despite omitted dynamics. Explain why recovering that coefficient does not establish that the full model is correctly specified.
+
+In the static model at $\rho = 0$, the Monte Carlo mean of $b_0$ is `r summary_rho_0$Mean[8]` which is quite close to its generating value of $2$ despite omitted dynamics. However, recovering a single true coefficient does not establish that the full model is correctly specified. This is because $\widehat b_0$ is only unbiased when $\rho=0$. Under this condition, the predictor $x_t$ isn't correlated with its past and $y_{t-1}$. But notably, the model still has issues because it misses the transmission dynamics of $x_{t-1}$ and $y_{t-1}$ and the omitted dynamics are forced into the residual term, causing severe serial correlation. This violates standard regression assumptions, which makes individual standard errors invalid and breaks any long-run forecasting.
+
+
+\newpage
+
+## Question 3 - CO2 forecasts from the December 1997 origin (50 points)
+
+This question continues the CO2 forecasting exercise from **Assignment 3**. Add harmonic
+regression, dynamic harmonic regression, ETS, and Prophet, then compare their forecasts with
+your saved SARIMA and seasonal-naive forecasts.
+
+Use the same data and forecast origin:
+
+- **Training:** `datasets::co2`, January 1959-December 1997.
+- **Evaluation:** `co2-evaluation-1998-2025.csv`, January 1998-December 2025 (336 months).
+- **Forecast origin:** December 1997 for every model.
+
+Use only the training observations when fitting and selecting the four new models. Retain your Assignment 3 SARIMA and seasonal-naive forecasts unchanged. Express CO2 values, forecasts, MAE, and RMSE in ppm; relative RMSE is dimensionless. Starter code for fitting the models and producing the training plots is provided
+in **Appendix B**.
+
+```{r}
+library(fpp3)
+add_co2_fourier <- function(data) {
+  for (k in 1:3) {
+    data[[paste0("sin", k)]] <- sin(2 * pi * k * data$t / 12)
+    data[[paste0("cos", k)]] <- cos(2 * pi * k * data$t / 12)
+  }
+  data
+}
+
+co2_1997 <- tibble(
+  Month = yearmonth(seq.Date(
+    from = as.Date("1959-01-01"), by = "month",
+    length.out = length(datasets::co2)
+  )),
+  CO2 = as.numeric(datasets::co2)
+) |>
+  as_tsibble(index = Month) |>
+  mutate(t = row_number(), tau = (t - 1) / 12) |>
+  add_co2_fourier()
+```
+
+
+### (a) Model specification and estimation (20 points)
+
+Present the results under each model's heading. Use consistent axes and labels for the
+observed-versus-fitted plots, covering January 1959-December 1997.
+
+
+**1. Harmonic regression (5 points)**
+
+Fit the following model by ordinary least squares, using the supplied quadratic trend and
+three annual Fourier harmonics:
+
+$$
+CO2_t=\beta_0+\beta_1\tau_t+\beta_2\tau_t^2
++\sum_{k=1}^{3}\left[
+a_k\sin\left(\frac{2\pi kt}{12}\right)
++b_k\cos\left(\frac{2\pi kt}{12}\right)
+\right]+e_t,
+$$
+
+where $t=1$ in January 1959 and $\tau_t=(t-1)/12$ measures years since January 1959.
+
+- Report the regression coefficient estimates, including the intercept, in a table. Explain how the trend and Fourier terms represent the growth and annual pattern.
+```{r}
+fit_model_harmonic <- co2_1997 |>
+  model(
+    Harmonic = TSLM(
+      CO2 ~ tau + I(tau^2) +
+        sin1 + cos1 + sin2 + cos2 + sin3 + cos3
+    )
+  )
+
+```
+
+```{r}
+tidy(fit_model_harmonic)
+```
+
+For the trend terms, long-run structural growth is represented by the quadratic curve $\beta_1\tau_t + \beta_2\tau_t^2$. The positive linear term, $\beta_1 \approx 0.814$, shows an initial positive trend of about 0.814 ppm per year at the start and is statistically significant. The positive quadratic coefficient, $\beta_2 \approx 0.013$, is statistically significant, meaning there is a long-run deterministic acceleration where the annual growth rate expands by around 0.026 ppm per year every year, calculated by $2 *\beta_2$ and creating a positive-bending curve.
+For the fourier terms, the seasonal cycle is composed from a combination of sine and cosine terms. Sin_1 and cos_1 are an important pair as they drive the estimation and dictate the regular annual carbon cycles. The higher-order components, where k=2 and 3, only modify the sub-annual asymmetry by accounting for the sharper decrease in the summer compared to in the autumn and winter.
+
+- Plot the observed and fitted CO2 values together, and briefly describe how well the model follows the training observations.
+
+```{r}
+co2_1997 |>
+  autoplot(CO2, color = "black", linewidth = 0.8) +
+  autolayer(fitted(fit_model_harmonic), .fitted, color = "red", linewidth = 0.8, linetype = "dashed") +
+  labs(
+    title = "Harmonic Regression: Observed vs. Fitted Monthly CO2",
+    x = "Year",
+    y = "CO2 Concentration (ppm)"
+  ) +
+  theme_minimal()
+```
+
+The harmonic model matches the training observations very well. Because the amplitude of the seasonal cycles is stable throughout the 1950s–1990s, a Fourier framework that is rigid and has constant-amplitude matches the data's pattern very accurately. The positive-bending deterministic curve is smooth and tracks right through the center of the seasonal oscillations, leaving behind tiny tracking errors that are uniformly spread across the training months.
+
+**2. Dynamic harmonic regression (7 points)**
+
+Fit the same trend and Fourier predictors as in model 1, with error process
+
+$$
+\eta_t\sim ARIMA(p,0,q)(P,0,Q)_{12},
+$$
+
+where
+
+$$
+p,q\in\{0,1,2,3\},\qquad P,Q\in\{0,1\},\qquad p+q+P+Q\leq5.
+$$
+
+Use the supplied code to select the error orders automatically by training-data AICc. Include
+an intercept and estimate the regression coefficients and ARMA parameters jointly by maximum
+likelihood.
+
+```{r}
+fit_model_dynamic <- co2_1997 |>
+  model(
+    Dynamic = ARIMA(
+      CO2 ~ 1 + tau + I(tau^2) +
+        sin1 + cos1 + sin2 + cos2 + sin3 + cos3 +
+        pdq(0:3, 0, 0:3) + PDQ(0:1, 0, 0:1, period = 12),
+      ic = "aicc", stepwise = FALSE,
+      approximation = FALSE, method = "ML",
+      order_constraint = p + q + P + Q <= 5
+    )
+  )
+```
+
+
+- State the selected error orders and report the regression and ARMA parameter estimates in a table. Explain the different roles of the predictors and the ARMA error process.
+
+
+```{r}
+fit_model_dynamic|> report()
+```
+
+The selected error orders are $ARIMA (1,0,1)(1,0,0)_{12}$.
+
+```{r}
+tidy(fit_model_dynamic)
+```
+
+The role of the predictors are to model the unconditional baseline path of the series and account for its average behavior. The quadratic trend components, which are tau and I(tau^2), establish the accelerating long-term growth curve of atmospheric CO2 across the decades, while the multi-order Fourier terms, which are the sin_k ans cos_k terms, show the asymmetric 12-month cycle.
+Meanwhile the role of the ARMA error process models short-run memory and sudden shocks The highly persistent ar1 coefficient deals with continuous month-to-month correlation while the ma1 term absorbs immediate shocks, and the sar1 term accounts for any remaining cyclical correlation that the rigid Fourier waves may have missed.
+
+
+- Plot the observed and one-step fitted CO2 values together, and briefly describe how well the model follows the training observations.
+
+```{r}
+co2_1997 |>
+  autoplot(CO2, color = "black", linewidth = 0.8) +
+  autolayer(fitted(fit_model_dynamic), .fitted, color = "red", linewidth = 0.8, linetype = "dashed") +
+  labs(
+    title = "Dynamic Harmonic Regression: Observed vs. One-Step Fitted Monthly CO2",
+    x = "Year",
+    y = "CO2 Concentration (ppm)"
+  ) +
+  theme_minimal()
+```
+
+The model follows the training observations very accurately and even outperforms the basic harmonic model from before. Because regular regression can only draw a rigid and unmoving average cycle, the accuracy decreases when short-term climate patterns drift from the norm.
+By including the ARMA error structure, it allows the one-step-ahead fitted line to adapt dynamically. When a CO2 spike pulls away from the deterministic trend, the autoregressive error terms recognizes it and pulls the fitted line along with the historical month-by-month variations.
+
+
+\newpage
+
+**3. ETS (4 points)**
+
+Fit ETS to the original CO2 levels. Use the supplied code to select automatically by
+training-data AICc among supported combinations of the following component forms:
+
+| Component | Candidate forms |
+|---|---|
+| Error | Additive or multiplicative |
+| Trend | None, additive, or damped additive |
+| Seasonality | None, additive, or multiplicative, with period 12 |
+
+```{r}
+fit_model_ETS <- co2_1997 |>
+  model(
+    ETS = ETS(
+      CO2 ~ error(c("A", "M")) +
+        trend(c("N", "A", "Ad")) +
+        season(c("N", "A", "M"), period = 12),
+      ic = "aicc"
+    )
+  )
+
+```
+
+
+- Report the selected ETS form and its smoothing parameters, including the damping parameter when present. Explain how the components describe the trend and annual pattern and determine the forecast path.
+
+```{r}
+fit_model_ETS |> report()
+```
+
+The selected ETS is ETS(M,Ad,M) with smoothing parameters of $\alpha$ being approximately 0.6824255, $\beta$ as 0.04147107, $\gamma$ as 0.0002725813, and $\phi$ as 0.9773311.
+For the trend pattern, it is represented by $l_t$, a localized baseline level, as well as $b_t$ a damped additive trend. Unlike the rigid quadratic polynomials of the basic harmonic and dynamic harmonic models, the recursive equations update the trend dynamically over time. The damping parameter, represented by $\phi$ reflects high trend persistence, meaning that while growth is linear month-to-month, the rate of change decays slowly over very long horizons.
+As for the annual pattern, it is modeled by multiplicative seasonal states, $s_t$, which treats the 12-month cycle as proportional scaling factors and not fixed additive ppm extensions. The seasonal smoothing parameter, represented by $\gamma$ and is approximately 0, confirms that the seasonal index weights are time-invariant and reflects the consistency of the physical annual cycle.
+Finally, for determining the forecast path, because the trend is configured as damped additive, the ex-ante forecast path projects out into the future as a linear slope that gradually flattens out, dampening towards a horizontal asymptote as the horizon extends indefinitely. This point-forecast path is generated by repeating, proportional annual seasonal cycles.
+
+- Plot the observed and one-step fitted CO2 values together, and briefly describe how well the model follows the training observations.
+
+```{r}
+co2_1997 |>
+  autoplot(CO2, color = "black", linewidth = 0.8) +
+  autolayer(fitted(fit_model_ETS), .fitted, color = "red", linewidth = 0.8, linetype = "dashed") +
+  labs(
+    title = "ETS Model: Observed vs. One-Step Fitted Monthly CO2",
+    x = "Year",
+    y = "CO2 Concentration (ppm)"
+  ) +
+  theme_minimal()
+```
+
+This model follows the training observations with very well as well. Because the level smoothing parameter updates and adapts to each month, the one-step-ahead fitted values can correct immediately for any minor localized shifts in the atmospheric data. The model tracks the sharp seasonal turnarounds, capturing the annual waves smoothly without leaving behind systematic tracking patterns or wide residual gaps across the training months.
+
+
+**4. Prophet (4 points)**
+
+Fit the supplied specification: piecewise-linear trend, additive annual seasonality with Fourier order 3, and no weekly or daily seasonality or holiday effects. Keep the changepoint and prior settings given in Appendix B.
+
+```{r}
+prophet_train <- co2_1997 |>
+  transmute(ds = as.Date(Month), y = CO2) |>
+  as.data.frame()
+
+set.seed(271)
+fit_prophet <- prophet::prophet(
+  df = prophet_train,
+  growth = "linear", yearly.seasonality = 3,
+  weekly.seasonality = FALSE, daily.seasonality = FALSE,
+  seasonality.mode = "additive",
+  n.changepoints = 25, changepoint.range = 0.8,
+  changepoint.prior.scale = 0.05, seasonality.prior.scale = 10,
+  mcmc.samples = 0, interval.width = 0.95,
+  uncertainty.samples = 1000, seed = 271
+)
+
+prophet_fitted <- predict(fit_prophet, prophet_train["ds"])
+```
+
+- Report the trend, seasonality, changepoint, and prior settings used. Explain how the fitted components represent the growth and annual pattern and how Prophet extends them into the forecast period.
+
+The trend used is piecewise-linear growth as indicated by growth = "linear". The seasonality used is an additive annual seasonality with a Fourier order of 3 as seen with the inputs of yearly.seasonality = 3, seasonality.mode = "additive"and weekly, daily, and holiday configurations are set to "FALSE".
+For changepoint, a total of 25 potential changepoint thresholds are distributed uniformly across the first 80% of the training timeline as the inputs for theses arguments are n.changepoints = 25 and changepoint.range = 0.8.
+For other prior settings used, the changepoint selection penalty is regulated with a sparse prior scale of 0.05, while the seasonal flexibility scale is assigned a highly unconstrained boundary of 10 as indicated by the inputs of changepoint.prior.scale = 0.05 and seasonality.prior.scale = 10.
+
+The fitted components represent the growth path by the flexible piecewise-linear trend. This trend is composed of distinct linear segments joined at automatically selected changepoint thresholds. At each changepoint, the model uses an L1 regularization prior to decide whether the growth rate slope has shifted significantly.
+For the annual pattern, the fitted components contain a deterministic 3rd-order Fourier series. As a result, the fundamental harmonic plots the yearly cycles, while the higher-order harmonics smooth out sub-annual observations to obtain the true asymmetric trend of the curve.
+Finally, for how Prophet extends into the forecast horizon, it forecasts into the out-of-sample space, and calculates the average frequency and magnitude of all historical slope changes identified across the training timeline for the trend. It then carries the final active slope forward as a continuous straight line while randomly simulating future changepoints with matching variance to form the forecast uncertainty intervals. For the seasonal projection, the static, estimated 3rd-order Fourier annual wave is mapped forward, repeating year-after-year throughout the forecast horizon.
+
+- Plot the observed and fitted CO2 values together, and briefly describe how well the model follows the training observations. Also plot the fitted trend and annual seasonal component separately.
+
+```{r}
+co2_1997 |>
+  mutate(fitted = prophet_fitted$yhat) |>
+  autoplot(CO2, color = "black", linewidth = 0.8) +
+  geom_line(aes(y = fitted, color = "Fitted (Prophet)"), linewidth = 0.8, linetype = "dashed") +
+  scale_color_manual(values = c("Fitted (Prophet)" = "red")) +
+  labs(
+    title = "Prophet Model: Observed vs. Fitted Monthly CO2",
+    x = "Year", y = "CO2 Concentration (ppm)"
+  ) +
+  theme_minimal()
+```
+
+This model follows the training observations with very accurately. The 25 potential changepoints allow the model to adjust to subtle shifts in the baseline emission expansion speed. The 3rd-order additive Fourier seasonality grounds the yearly oscillations and traces through the structural turnarounds without introducing noticeable drift or compression gaps.
+
+
+```{r}
+prophet::prophet_plot_components(fit_prophet, prophet_fitted)
+```
+
+The plot at the top represents trend. This plot shows a non-linear, segmented line that is positively increasing, corresponding to the acceleration of baseline CO2 values over time.
+Meanwhile the plot at the bottom shows the years and displays the clean, isolated, asymmetric annual cycle. It maps the steep drop during the summer as well as the gradual increase throughout the autumn and winter.
+
+### (b) Residual diagnostics (10 points)
+
+Use the residuals from each fitted model.
+
+```{r}
+fit_models <- co2_1997 |>
+  model(
+    Harmonic = TSLM(
+      CO2 ~ tau + I(tau^2) +
+        sin1 + cos1 + sin2 + cos2 + sin3 + cos3
+    ),
+    Dynamic = ARIMA(
+      CO2 ~ 1 + tau + I(tau^2) +
+        sin1 + cos1 + sin2 + cos2 + sin3 + cos3 +
+        pdq(0:3, 0, 0:3) + PDQ(0:1, 0, 0:1, period = 12),
+      ic = "aicc", stepwise = FALSE,
+      approximation = FALSE, method = "ML",
+      order_constraint = p + q + P + Q <= 5
+    ),
+    ETS = ETS(
+      CO2 ~ error(c("A", "M")) +
+        trend(c("N", "A", "Ad")) +
+        season(c("N", "A", "M"), period = 12),
+      ic = "aicc"
+    )
+  )
+```
+
+```{r}
+augmented <- augment(fit_models)
+
+model_residuals <- augmented |>
+  as_tibble() |>
+  transmute(Month, .model,
+            residual = if_else(.model == "Harmonic", .resid, .innov))
+prophet_residuals <- co2_1997 |>
+  as_tibble() |>
+  transmute(Month, .model = "Prophet",
+            residual = CO2 - prophet_fitted$yhat)
+all_residuals <- bind_rows(model_residuals, prophet_residuals) |>
+  as_tsibble(key = .model, index = Month)
+
+```
+
+
+- **Plot all four models:** For each model, produce a residual time-series plot and a residual ACF through lag 36. Label the model clearly. Residual time-series plots may use different vertical scales.
+
+```{r}
+#Base Harmonic Residual Time-Series
+model_Harmonic_name <- "Harmonic" 
+
+Harmonic_residuals <- filter(all_residuals, .model == model_Harmonic_name)
+
+autoplot(Harmonic_residuals, residual) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  labs(title = paste(model_Harmonic_name, "Residual Time Series"), x = "Year", y = "Residual") +
+  theme_minimal()
+```
+
+```{r}
+#Base Harmonic Residual ACF plot
+ACF(Harmonic_residuals, residual, lag_max = 36) |>
+  autoplot() + 
+  labs(title = paste(model_Harmonic_name, "Residual ACF"), x = "Lag (Months)", y = "ACF") +
+  theme_minimal()
+```
+
+
+```{r}
+#Dynamic Residual Time-Series Plot
+model_Dynamic_name <- "Dynamic"
+
+Dynamic_residuals <- filter(all_residuals, .model == model_Dynamic_name)
+
+autoplot(Dynamic_residuals, residual) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  labs(title = paste(model_Dynamic_name, "Residual Time-Series"), x = "Year", y = "Residual (ppm)") +
+  theme_minimal()
+```
+
+
+```{r}
+# Dynamic Residual ACF Plot
+ACF(Dynamic_residuals, residual, lag_max = 36) |>
+  autoplot() + 
+  labs(title = paste(model_Dynamic_name, "Residual ACF"), x = "Lag (Months)", y = "ACF") +
+  theme_minimal()
+```
+
+```{r}
+#ETS Residual Time-Series Plot
+model_ETS_name <- "ETS"
+
+ETS_residuals <- filter(all_residuals, .model == model_ETS_name)
+
+autoplot(ETS_residuals, residual) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  labs(title = paste(model_ETS_name, "Residual Time-Series"), x = "Year", y = "Residual (ppm)") +
+  theme_minimal()
+```
+
+```{r}
+# ETS Residual ACF Plot
+ACF(ETS_residuals, residual, lag_max = 36) |>
+  autoplot() + 
+  labs(title = paste(model_ETS_name, "Residual ACF"), x = "Lag (Months)", y = "ACF") +
+  theme_minimal()
+```
+
+```{r}
+#Prophet Residual Time-Series Plot
+model_Prophet_name <- "Prophet"
+
+Prophet_residuals <- filter(all_residuals, .model == model_Prophet_name)
+
+autoplot(Prophet_residuals, residual) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  labs(title = paste(model_Prophet_name, "Residual Time-Series"), x = "Year", y = "Residual (ppm)") +
+  theme_minimal()
+
+```
+
+```{r}
+#Prophet Residual ACF Plot
+ACF(Prophet_residuals, residual, lag_max = 36) |>
+  autoplot() + 
+  labs(title = paste(model_Prophet_name, "Residual ACF"), x = "Lag (Months)", y = "ACF") +
+  theme_minimal()
+
+```
+
+
+- **Interpret each model:** Use the time-series plot to describe any remaining trend or seasonal pattern, changes in variability, or unusual observations. Use the ACF to assess remaining serial dependence, including at seasonal lags 12, 24, and 36.
+
+For Harmonic Regression, the time-series residual plot shows broad, sweeping waves that go above and below zero for years at a time. This indicates that the model's rigid, fixed quadratic trend fails to account for localized variations in long-run carbon accumulation. The variability is relatively stable but there is a unusual sharp negative spike around 1992–1994. This outlier represents an extreme shock. No prominent annual seasonal oscillations remain visible for the residual.
+The ACF shows severe and highly persistent serial dependence. The lag-1 autocorrelation is very high, as it is close to 1, and decays in an extremely slow, linear fashion, which confirms that the remaining error process is highly non-stationary. At lags 12, 24, and 36, there are distinct local peaks. This indicates that while the deterministic Fourier terms captured the average historical cycle, they are incapable of adjusting to year-to-year micro-structural shifts in seasonality.
+
+For Dynamic Harmonic Regression, the time-series error plot is like a stationary white-noise sequence. The broad macro-waves that span multiple years from the harmonic model are gone and now the errors now bounce rapidly and symmetrically around the zero line across the graph. Variability is highly stable and uniform so it seems to be homoskedastic. The 1992–1994 shock is still visible as a localized cluster of slightly deeper negative errors, but it mean-reverts back to zero within a few steps.
+The ACF confirms that remaining serial dependencies have been eliminated. The correlation from the basic model is gone, with almost all vertical bars dropping within the blue 95% confidence thresholds. The values at lags 12, 24, and 36 are reduced to uncorrelated random noise, proving that the model has successfully captured the data's properties.
+
+For the ETS Model, the time-series residuals display a highly stable, mean-reverting white-noise pattern centered at zero. Because the state-space equations adaptively update the level and trend states month-by-month, the model easily dampens the multi-year macro-waves from the harmonic model. The variability is uniform over time, and the 1992–1994 outlier is captured but resolves quickly due to the model's high level tracking parameter. No remaining seasonal cycles are visible.
+The ACF indicates that the errors are uncorrelated. There are a small number of isolated, minor spikes that reach the confidence thresholds, but they are minor random variations. At lags 12, 24, and 36, the correlations are within the threshold, proving that the multiplicative seasonal states accounts for both the shape and variation of the annual patterns.
+
+For the Prophet Model, the time-series residual plot is similar to the basic harmonic regression, showing multi-year waves that drift systematically away from zero. Although Prophet uses a piecewise-linear trend grid with 25 potential changepoints, the deterministic straight lines remain too rigid between its selected node points. As a result, it fails to capture continuous short-run adjustments. The overall variance is stable, and the 1992–1994 outlier stands out very noticeably.
+The ACF plot shows substantial, lingering serial correlation. Like the basic harmonic regression, the lag-1 correlation is high and decays slowly across months, indicating that a piecewise-deterministic trend framework cannot handle stochastic momentum. While lag 24 doesn't have a peak, there are still peaks at lags 12 and 36M meaning that there are remaining cyclical dependencies that the fixed 3rd-order annual Fourier waves missed.
+
+- **Compare the two regressions:** Compare harmonic regression with dynamic harmonic regression (regression with ARIMA errors). Does modeling the errors reduce the dependence left after fitting the trend and seasonal terms? Support your answer with the plots and identify any structure that remains.
+
+Modeling the errors does reduce the dependence left after fitting the trend and seasonal terms. Specifically, the automatically selected ARIMA structure from the dynamic harmonic regression reduces the serial dependence left behind by the trend and seasonal components.
+
+Evidence of this is seen comparing the harmonic regression with the dynamic harmonic regression. For the harmonic regression, the ACF is severely distorted, showing many, statistically significant autocorrelations close to 1 and extending past lag 36. Meanwhile in the dynamic harmonic model, many of the autocorrelations are within the 95% confidence thresholds, leaving behind an independent white-noise profile.
+Also, at lags 12, 24, and 36 which are critical seasonal multiples, harmonic regression's prominent correlation peaks aren't present in the dynamic model. This is due to the addition of the seasonal autoregressive coefficient acting as an error-memory buffer that absorbs what the static Fourier waves missed.
+Finally, the broad, multi-year waves where the harmonic regression under- or over-predicted the trend are smoothed out in the dynamic regression, flattening the tracking errors across the entire timeline.
+
+The only noticeable remaining structure in the dynamic regression's residual pipeline is the brief negative cluster during 1992–1994. Because this is an extreme shock rather than an ongoing trend or ongoing cycle, it acts like an independent outlier that doesn't compromise the covariance stationarity of the remaining model.
+
+\newpage
+
+### (c) Frozen forecasts and horizon-dependent evaluation (20 points)
+
+Keep the December 1997 forecast origin fixed: do not refit or update the models with evaluation
+observations. Continue the regression time index, so January 1998 has $t=469$ and $\tau_t=39$.
+For Prophet, use the same month-start dates, obtain both interval levels from the same fitted model, and record the seed used for the uncertainty simulations.
+
+```{r}
+future_months <- new_data(co2_1997, 336) |>
+  mutate(t = nrow(co2_1997) + row_number(), tau = (t - 1) / 12) |>
+  add_co2_fourier()
+
+fable_forecasts <- forecast(fit_models, new_data = future_months)
+prophet_future <- data.frame(ds = as.Date(future_months$Month))
+```
+
+The seed used is 271.
+
+- **Produce and save the forecasts.** For each of the four new models, generate 336 monthly point forecasts with 80% and 95% prediction intervals for January 1998-December 2025. Save all four forecast sets before loading the evaluation data.
+
+```{r}
+fable_intervals <- fable_forecasts |>
+  hilo(level = c(80, 95)) |>
+  as_tibble() |>
+  mutate(
+    point_forecast = .mean,
+    lower_80 = `80%`$lower, upper_80 = `80%`$upper,
+    lower_95 = `95%`$lower, upper_95 = `95%`$upper
+  ) |>
+  select(Month, model_name = .model, point_forecast, lower_80, upper_80, lower_95, upper_95)
+
+# 80% intervals
+fit_prophet$interval.width <- 0.80
+set.seed(271)
+prophet_fc_80 <- predict(fit_prophet, prophet_future)
+
+```
+
+```{r}
+#95% intervals
+fit_prophet$interval.width <- 0.95
+set.seed(271)
+prophet_fc_95 <- predict(fit_prophet, prophet_future)
+```
+
+```{r}
+#Prophet table
+prophet_intervals <- future_months |>
+  as_tibble() |>
+  transmute(
+    Month,
+    model_name     = "Prophet",
+    point_forecast = prophet_fc_95$yhat,
+    lower_80       = prophet_fc_80$yhat_lower, upper_80 = prophet_fc_80$yhat_upper,
+    lower_95       = prophet_fc_95$yhat_lower, upper_95 = prophet_fc_95$yhat_upper
+  )
+```
+
+```{r}
+new_forecasts <- bind_rows(fable_intervals, prophet_intervals)
+new_forecasts
+```
+
+- **Combine the forecasts.** After saving the new forecasts, load the evaluation data and your saved SARIMA and seasonal-naive forecasts from Assignment 3. Combine all six forecast sets and save `outputs/co2_all_forecasts_1997.csv`, including month, model name, point forecast, and the lower and upper bounds for both interval levels.
+
+  Load the evaluation data from `../assignment-3/data/co2-evaluation-1998-2025.csv`.
+  The saved Assignment 3 forecast table is at `../assignment-3/outputs/sarima_forecasts_1997.csv`;
+  use your own saved location if different. These paths are relative to the Assignment 4 folder.
+  Convert dates to a common format before matching forecasts and observations.
+  
+```{r}
+evaluation_data <- readr::read_csv(
+  "../assignment-3/data/co2-evaluation-1998-2025.csv",
+  show_col_types = FALSE
+) |>
+  mutate(Month = yearmonth(Month))
+
+previous_forecasts <- readr::read_csv(
+  "../assignment-3/outputs/sarima_forecasts_1997.csv",
+  show_col_types = FALSE
+) |>
+  rename(Month = date) |>
+  mutate(Month = yearmonth(Month))
+combined_forecasts <- bind_rows(new_forecasts, previous_forecasts)
+```  
+
+- **Calculate accuracy.** Evaluate all six models separately within each of the five horizon bands below. Present one table with the columns **Horizon band, Model, MAE, RMSE, and relative RMSE**. Include one row per model in each band (30 rows in total), calculating each measure using only the forecast errors in that band.
+
+  Use the same non-overlapping bands as in Assignment 3:
+
+  | Months after December 1997 | Interpretation |
+  |---:|---|
+  | 1-12 | First year |
+  | 13-24 | Second year |
+  | 25-60 | Years 3-5 |
+  | 61-120 | Years 6-10 |
+  | 121-336 | Beyond 10 years |
+
+  For model $m$ in band $H$, calculate relative RMSE as
+
+  $$
+  \operatorname{rRMSE}_{m,H}
+  =\frac{\operatorname{RMSE}_{m,H}}
+  {\operatorname{RMSE}_{\text{seasonal-naive},H}}.
+  $$
+  
+```{r}
+evaluation_matrix <- combined_forecasts |>
+  left_join(evaluation_data, by = "Month") |>
+  group_by(model_name) |>
+  mutate(h_idx = row_number()) |>
+  ungroup() |>
+  mutate(
+    horizon_band = case_when(
+      h_idx >= 1   & h_idx <= 12  ~ "1-12 (First year)",
+      h_idx >= 13  & h_idx <= 24  ~ "13-24 (Second year)",
+      h_idx >= 25  & h_idx <= 60  ~ "25-60 (Years 3-5)",
+      h_idx >= 61  & h_idx <= 120 ~ "61-120 (Years 6-10)",
+      h_idx >= 121                ~ "121-336 (Beyond 10 years)"
+    )
+  )
+```
+
+```{r}
+#MAE and RMSE
+band_metrics <- evaluation_matrix |>
+  group_by(horizon_band, model_name) |>
+  summarise(
+    MAE  = mean(abs(point_forecast - CO2), na.rm = TRUE),
+    RMSE = sqrt(mean((point_forecast - CO2)^2, na.rm = TRUE)),
+    .groups = "drop"
+  )
+
+```
+
+```{r}
+snaive_base_rmse <- band_metrics |>
+  filter(model_name == "SNAIVE" | model_name == "seasonal-naive") |>
+  select(horizon_band, RMSE_SNAIVE = RMSE)
+```
+
+```{r}
+final_accuracy_table <- band_metrics |>
+  left_join(snaive_base_rmse, by = "horizon_band") |>
+  mutate(rRMSE = RMSE / RMSE_SNAIVE) |>
+  select(horizon_band, model_name, MAE, RMSE, rRMSE) |>
+  arrange(horizon_band, rRMSE)
+print(final_accuracy_table, n = 30)
+```
+
+- **Plot and interpret the forecasts.** For all six models, plot the point forecasts and 95% prediction intervals against the observed evaluation values in one figure with six panels, one per model, using consistent axes and labels. Also plot the observations with all six point forecasts together, showing both the full evaluation period and a closer view of January 1998-December 2002.
+
+```{r}
+#Setting up plotting data
+plot_combined_data <- combined_forecasts |>
+  left_join(evaluation_data, by = "Month") |>
+  mutate(date_axis = as.Date(Month))
+
+evaluation_data_months <- evaluation_data |>
+  mutate(date_axis = as.Date(Month))
+```
+
+```{r}
+p_six_panel <- ggplot(plot_combined_data, aes(x = date_axis)) +
+  geom_ribbon(aes(ymin = lower_95, ymax = upper_95, fill = "95% Prediction Interval"), alpha = 0.25) +
+  geom_line(aes(y = point_forecast, color = "Point Forecast"), linewidth = 0.7) +
+  geom_line(data = evaluation_data_months, aes(y = CO2, color = "Observed Evaluation"), linewidth = 0.5) +
+  facet_wrap(~ model_name, ncol = 2, scales = "fixed") +
+  scale_color_manual(values = c("Point Forecast" = "purple", "Observed Evaluation" = "black")) +
+  scale_fill_manual(values = c("95% Prediction Interval" = "turquoise")) +
+  labs(
+    title = "Six Paneled Out-of-Sample CO2 Projections and 95% Bounds",
+    subtitle = "Ex-Ante Forecast Horizon: January 1998 - December 2025",
+    x = "Year", y = "Atmospheric CO2 Concentration (ppm)", color = NULL, fill = NULL
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+print(p_six_panel)
+```
+
+```{r}
+p_full_overview <- ggplot() +
+  geom_line(data = evaluation_data_months, aes(x = date_axis, y = CO2, color = "Observed Evaluation"), linewidth = 1) +
+  geom_line(data = plot_combined_data, aes(x = date_axis, y = point_forecast, group = model_name, color = model_name), alpha = 0.8) +
+  scale_color_manual(values = c(
+    "Observed Evaluation" = "black", "SNAIVE" = "darkgray", "Harmonic" = "blue",
+    "Dynamic" = "orange", "ETS" = "purple", "Prophet" = "red", "SARIMA(1,1,1)(1,1,2)12" = "darkgreen"
+  )) +
+  labs(
+    title = "Full Evaluation Period of the Combined Multi-Model Out-of-Sample Trajectories",
+    x = "Year", y = "CO2 Concentration (ppm)", color = "Series"
+  ) +
+  theme_minimal()
+
+print(p_full_overview)
+```
+
+```{r}
+p_closer_view <- p_full_overview +
+  coord_cartesian(
+    xlim = c(as.Date("1998-01-01"), as.Date("2002-12-01")),
+    ylim = c(360, 380)
+  ) +
+  labs(title = "Close-Up View of the Combined Multi-Model Trajectories (1998-2002)")
+
+print(p_closer_view)
+```
+
+  Using your accuracy table and plots, identify which models outperform seasonal naive in each band ($\operatorname{rRMSE}<1$), which has the lowest RMSE, and whether the best-performing model changes with the horizon. Explain how point-forecast accuracy and prediction-interval widths change as the horizon lengthens, and describe any systematic overprediction or underprediction at longer horizons.
+  
+In every horizon band, all the five other models, Harmonic, Dynamic, ETS, SARIMA, and Prophet, outperform Seasonal Naive. Every calculated relative RMSE $\operatorname{rRMSE}$ is below 1.0.
+The model that has the lowest RMSE changes with the horizon. In both the first and second year, the Harmonic Regression has the lowest RMSE. The close-up view plot confirms this as the Harmonic Regression follows the seasonal waves the most accurately.
+At years 3-5 and 6-10, the Dynamic Harmonic Regression model takes over and has the lowest RMSE values in this period. The close-up view plot also confirmed this claim as the Dynamic Harmonic Regression model follows the actual observations the most accurately compared to all other models from years 3-5 and 6-10.
+However, from 10 years and beyond, the Harmonic Regression takes back its position at the top with the lowest RMSE compared to other models in this time period. The close-up view plot confirms this as well but it is also notable that the Dynamic Harmonic Regression fights for the top spot as well as it follows the actual observations with the Harmonic Regression quite accurately as well but its RMSE is slightly more than Harmonic Regression's RMSE.
+
+As for how point-forecast accuracy and prediction-interval widths change as the horizon lengthens, the point-forecast errors grow at fundamentally different rates across the different models.
+The SNAIVE model fails right from the start with the biggest MAE of about 54.0 by the end because it carries no trend information forward which can be seen in both the close-up, full evaluation, and six-paneled plots.
+For the ETS model, it experiences severe long-horizon degradation. Its trend damping parameter forces its long-run forecast trajectory to flatten out prematurely toward a horizontal asymptote which can be seen in the full evaluation plot. As the actual observation values continues to increase, this damping restriction causes the model to lag behind, and has a large MAE of about 34.7 at the end.
+The SARIMA and Prophet models start out decent but fail towards the end as they have a moderate MAE of about 16.0 and 14.4 at the end, respectively. This trend can be seen in the six-paneled and full evaluation plots, they are able to decently follow the actual observations in the beginning but as the horizon lengthens, they can't keep up with the actual observations' increasing trend so their accuracy decreases. 
+Lastly, for the Harmonic and Dynamic regression models, they maintain an exceptionally high and structurally stable level of point accuracy across the entire time period, keeping absolute errors lower than 1.5 even at the end.
+
+Finally, for systematic overprediction and underprediction at longer horizons, when examining the six-panel plot, it reveals a contrast in how different models handle long-horizon trajectories. For the SNAIVE, ETS, SARIMA, and Prophet models, there is systematic underprediction. The SNAIVE model drops below the actual observations instantly because it doesn't model growth. The ETS model has a severe underprediction bias because of its trend damping factor that forces it to prematurely flatten out towards a horizontal asymptote while the actual observations continues to increase. The SARIMA and Prophet models both have a noticeable underprediction bias after 10 years, and as mentioned above, Prophet ends up with a MAE of about 14.4 and SARIMA a MAE of about 16.0. This happens because their estimated drift structures assume a rigid, straight-line growth projection that can't adapt to the non-linear acceleration of global CO2 accumulation after around 2005. However, for the Harmonic and Dynamic models, they don't experience underestimation. This is because their structural trend component is explicitly modeled as a quadratic polynomial so their point-forecast lines have an upward-bending and curve that accelerates. The acceleration matches the actual observations' curves, allowing their point trajectories to accurately follow the actual observations all the way to the end.
+
+\newpage
+
+## Appendix A - Simulation starter code
+
+The function returns 100 rows with the current and lagged observations already aligned. The first row uses the last burn-in observation for its lagged values.
+
+```{r}
+#| label: q2-starter-generator
+#| eval: false
+simulate_ardl <- function(n = 100, burn = 200, rho) {
+  total <- burn + n
+  x <- y <- numeric(total + 1L)
+  v <- rnorm(total, sd = sqrt(1 - rho^2))
+  epsilon <- rnorm(total, sd = 1)
+
+  for (t in seq_len(total)) {
+    x[t + 1L] <- rho * x[t] + v[t]
+    y[t + 1L] <- 0.5 * y[t] + 2 * x[t + 1L] +
+      x[t] + epsilon[t]
+  }
+
+  keep <- burn + seq_len(n)
+  data.frame(
+    y = y[keep + 1L], x = x[keep + 1L],
+    x_lag = x[keep], y_lag = y[keep]
+  )
+}
+```
+
+For example, generate one dataset and fit the Static model:
+
+```{r}
+#| label: q2-starter-example
+#| eval: false
+example_data <- simulate_ardl(rho = 0.8)
+example_fit <- lm(y ~ x, data = example_data)
+coef(example_fit)
+coef(example_fit)["x"]  # the estimated b_0 coefficient
+```
+
+Use this loop structure for the full experiment. Within each replication, fit all four models to `dat` and save their slope estimates with the model name, replication number, and value of `rho`.
+
+```{r}
+#| label: q2-starter-loop
+#| eval: false
+set.seed(272)
+N <- 500L
+
+for (rho in c(0, 0.8)) {
+  for (replicate_id in seq_len(N)) {
+    dat <- simulate_ardl(rho = rho)
+
+    # Fit the four models to dat.
+    # Save the slope estimates and their identifying information.
+  }
+}
+```
+
+\newpage
+
+## Appendix B - CO2 model-fitting and diagnostic code
+
+### B.1 Training data and model fitting
+
+```{r}
+#| label: q3-starter-data
+#| eval: false
+library(fpp3)
+
+add_co2_fourier <- function(data) {
+  for (k in 1:3) {
+    data[[paste0("sin", k)]] <- sin(2 * pi * k * data$t / 12)
+    data[[paste0("cos", k)]] <- cos(2 * pi * k * data$t / 12)
+  }
+  data
+}
+
+co2_1997 <- tibble(
+  Month = yearmonth(seq.Date(
+    from = as.Date("1959-01-01"), by = "month",
+    length.out = length(datasets::co2)
+  )),
+  CO2 = as.numeric(datasets::co2)
+) |>
+  as_tsibble(index = Month) |>
+  mutate(t = row_number(), tau = (t - 1) / 12) |>
+  add_co2_fourier()
+```
+
+Fit the two regression models and ETS. The dynamic regression searches the specified error
+orders using exact maximum likelihood and AICc. The ETS call compares supported component
+combinations and estimates their smoothing parameters.
+
+```{r}
+#| label: q3-starter-fable
+#| eval: false
+fit_models <- co2_1997 |>
+  model(
+    Harmonic = TSLM(
+      CO2 ~ tau + I(tau^2) +
+        sin1 + cos1 + sin2 + cos2 + sin3 + cos3
+    ),
+    Dynamic = ARIMA(
+      CO2 ~ 1 + tau + I(tau^2) +
+        sin1 + cos1 + sin2 + cos2 + sin3 + cos3 +
+        pdq(0:3, 0, 0:3) + PDQ(0:1, 0, 0:1, period = 12),
+      ic = "aicc", stepwise = FALSE,
+      approximation = FALSE, method = "ML",
+      order_constraint = p + q + P + Q <= 5
+    ),
+    ETS = ETS(
+      CO2 ~ error(c("A", "M")) +
+        trend(c("N", "A", "Ad")) +
+        season(c("N", "A", "M"), period = 12),
+      ic = "aicc"
+    )
+  )
+
+tidy(fit_models)
+fit_models |> select(Dynamic) |> report()
+fit_models |> select(ETS) |> report()
+```
+
+Fit Prophet with the prescribed settings. The 25 changepoints are potential locations of changes
+in growth rate; the prior controls their size. Use the settings below, including annual Fourier order 3, for this exercise.
+
+```{r}
+#| label: q3-starter-prophet
+#| eval: false
+prophet_train <- co2_1997 |>
+  transmute(ds = as.Date(Month), y = CO2) |>
+  as.data.frame()
+
+set.seed(271)
+fit_prophet <- prophet::prophet(
+  df = prophet_train,
+  growth = "linear", yearly.seasonality = 3,
+  weekly.seasonality = FALSE, daily.seasonality = FALSE,
+  seasonality.mode = "additive",
+  n.changepoints = 25, changepoint.range = 0.8,
+  changepoint.prior.scale = 0.05, seasonality.prior.scale = 10,
+  mcmc.samples = 0, interval.width = 0.95,
+  uncertainty.samples = 1000, seed = 271
+)
+
+prophet_fitted <- predict(fit_prophet, prophet_train["ds"])
+prophet::prophet_plot_components(fit_prophet, prophet_fitted)
+```
+
+### B.2 Plotting examples
+
+Prepare the fitted values for all four models, then use the following example to plot
+harmonic regression. Change `model_name` to `"Dynamic"`, `"ETS"`, and `"Prophet"` and repeat
+the plotting commands for each model. Present each fitted plot under its model's heading.
+
+```{r}
+#| label: q3-starter-training-plots
+#| eval: false
+augmented <- augment(fit_models)
+
+training_fits <- bind_rows(
+  augmented |>
+    as_tibble() |>
+    select(Month, CO2, .model, .fitted),
+  co2_1997 |>
+    as_tibble() |>
+    transmute(Month, CO2, .model = "Prophet",
+              .fitted = prophet_fitted$yhat)
+)
+
+model_name <- "Harmonic"
+training_fits |> filter(.model == model_name) |>
+  ggplot(aes(Month)) +
+  geom_line(aes(y = CO2, colour = "Observed")) +
+  geom_line(aes(y = .fitted, colour = "Fitted")) +
+  coord_cartesian(ylim = range(training_fits$CO2,
+                              training_fits$.fitted, na.rm = TRUE)) +
+  labs(title = model_name, x = NULL, y = "CO2 (ppm)", colour = NULL) +
+  theme_minimal()
+```
+
+\newpage
+
+Prepare the residuals for all four models. The example below plots the residuals and ACF
+for the model selected by `model_name`; repeat it for each model.
+
+```{r}
+#| label: q3-starter-residuals
+#| eval: false
+model_residuals <- augmented |>
+  as_tibble() |>
+  transmute(Month, .model,
+            residual = if_else(.model == "Harmonic", .resid, .innov))
+prophet_residuals <- co2_1997 |>
+  as_tibble() |>
+  transmute(Month, .model = "Prophet",
+            residual = CO2 - prophet_fitted$yhat)
+all_residuals <- bind_rows(model_residuals, prophet_residuals) |>
+  as_tsibble(key = .model, index = Month)
+
+example_residuals <- filter(all_residuals, .model == model_name)
+autoplot(example_residuals, residual) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  labs(title = model_name, x = NULL, y = "Residual")
+
+ACF(example_residuals, residual, lag_max = 36) |>
+  autoplot() + labs(title = model_name)
+```
+
+### B.3 Forecast dates and Assignment 3 files
+
+Continue the time index when constructing future regression predictors:
+
+```{r}
+#| label: q3-starter-future
+#| eval: false
+future_months <- new_data(co2_1997, 336) |>
+  mutate(t = nrow(co2_1997) + row_number(), tau = (t - 1) / 12) |>
+  add_co2_fourier()
+
+fable_forecasts <- forecast(fit_models, new_data = future_months)
+prophet_future <- data.frame(ds = as.Date(future_months$Month))
+```
+
+Use `hilo(fable_forecasts, level = c(80, 95))` to obtain the fable prediction intervals.
+For Prophet, change `fit_prophet$interval.width` to `0.80` and `0.95` before the corresponding
+`predict()` calls, using the same fitted model and the same simulation seed for both calls.
+
+After saving your new forecasts, load the evaluation data and your saved Assignment 3 forecasts:
+
+```{r}
+#| label: q3-starter-inputs
+#| eval: false
+evaluation_data <- readr::read_csv(
+  "../assignment-3/data/co2-evaluation-1998-2025.csv",
+  show_col_types = FALSE
+) |>
+  mutate(Month = yearmonth(Month))
+
+previous_forecasts <- readr::read_csv(
+  "../assignment-3/outputs/sarima_forecasts_1997.csv",
+  show_col_types = FALSE
+) |>
+  mutate(Month = yearmonth(Month))
+```
+
+The saved forecast table should contain both SARIMA and seasonal-naive results. Combine the
+earlier and new forecast rows, then match forecasts to observations by month. If your saved
+column names differ, rename them consistently before combining the tables.
+

@@ -1,0 +1,822 @@
+---
+title: "Assignment 5 — Modules 9–10: VAR, Cointegration, and the VECM"
+subtitle: "Applied Time Series Analysis and Forecasting (W271)"
+author: "Prof. Majid Makinayeri"
+format:
+  pdf:
+    toc: true
+    toc-depth: 2
+    fig-align: center
+    pdf-engine: xelatex
+    keep-tex: true
+    fontsize: 10pt
+    geometry: margin=0.75in
+    colorlinks: true
+    code-overflow: wrap
+execute:
+  echo: true
+  warning: false
+  message: false
+  error: false
+---
+
+## Submission
+
+This individual assignment covers **Module 9** (VAR models) and **Module 10** (spurious regression, cointegration, and the VECM). The analytical, simulation, and empirical questions connect the model assumptions to estimation and out-of-sample forecasting.
+
+Submit **one PDF only**, containing your derivations, R code, tables, figures, and written responses.
+
+| Question | Points |
+|---|---:|
+| Question 1: VAR stability, forecasting, and error correction | 25 |
+| Question 2: Spurious regression and cointegration simulation | 25 |
+| Question 3: Consumption–income cointegration and forecasting | 50 |
+| **Total** | **100** |
+
+## Question 1 — VAR Stability, Forecasting, and Error Correction (25 points)
+
+Treat all coefficients in the two systems below as **known**. Show your calculations and brief interpretations; use R only to check arithmetic. Do not estimate the models or simulate data.
+
+In both systems, innovations are multivariate white noise with a finite, positive-definite covariance matrix. Future innovations have conditional mean zero given information at the forecast origin.
+
+**System A**
+
+\nopagebreak[4]
+
+Consider
+
+\nopagebreak[4]
+
+$$
+\mathbf y_t =
+\begin{pmatrix}1\\1\end{pmatrix}
++
+\underbrace{\begin{pmatrix}
+0.5 & 0.3 \\
+0.2 & 0.4
+\end{pmatrix}}_{A}
+\mathbf y_{t-1}
++\mathbf u_t,
+\qquad
+\mathbf y_t=\begin{pmatrix}y_{1t}\\y_{2t}\end{pmatrix}.
+$$
+
+### (a) Stability — 5 points
+
+- Calculate the **two eigenvalues** of $A$.
+
+$det(A - \lambda I) = det[{\begin{pmatrix}0.5 - \lambda & 0.3 \\0.2 & 0.4 - \lambda\end{pmatrix}} = (0.5 - \lambda)(0.4- \lambda) - (0.3)(0.2) = 0$ so
+$\lambda^2 - 0.9\lambda + 0.2- 0.06 = 0$ and after factoring
+$(\lambda - 0.7) (\lambda - 0.2) = 0$ so 
+$\lambda_1 = 0.7$ and $\lambda_2 = 0.2$
+
+- Determine whether the VAR(1) is **stable**. State the stability condition.
+
+A VAR(1) process is defined as stable when every eigenvalue of A lies within the unit circle ($|\lambda_1(A)| < 1$ for all $i$). In this case, both lambdas are less than 1 so they lie within the unit circle and the VAR(1) is stable
+
+- Explain what your result implies about the **persistence of shocks**.
+As the $\lambda$ values are 0.7 and 0.2 which are less than 1, the shocks gradually disappear over time. However, since the max value of $\lambda$ is 0.7 which is on the higher side, the shocks won't disappear immediately and may persist through several periods before disappearing.
+
+- Assess **Granger causality** in each direction using the cross-lag coefficients. Do these predictive relationships establish structural causality? Explain.
+
+Using the cross lag coefficients, we see that in the $y_2 \to y_1$ direction is 0.3 and that the $y_1 \to y_2$ direction is 0.2 so since both cross lag coefficients aren't equal to 0, this indicates that $y_2$ Granger-causes $y_1$ or in other words, past values of $y_2$ help predict future values of $y_1$ and vice-versa for $y_1$ on $y_2$. However, these Granger-causality foesn't establish structural causality as it only establishes conditional predictive content, not a structural causal relationship.
+
+### (b) Forecasting and long-run behavior — 6 points
+
+At the forecast origin $T$, suppose
+
+$$
+\mathbf y_T=\begin{pmatrix}4\\3\end{pmatrix}.
+$$
+
+- Calculate $\widehat{\mathbf y}_{T+1\mid T}$ and $\widehat{\mathbf y}_{T+2\mid T}$. Show the substitution at each step.
+
+For $\widehat{\mathbf y}_{T+1\mid T}$:
+$$\widehat{\mathbf y}_{T+1\mid T} = c + Ay_t = \begin{pmatrix}1\\1\end{pmatrix} +{\begin{pmatrix} 0.5 & 0.3 \\ 0.2 & 0.4\end{pmatrix}}\begin{pmatrix}4\\3\end{pmatrix} = \begin{pmatrix}1\\1\end{pmatrix} + {\begin{pmatrix} (0.5(4)) + (0.3(3)) \\ (0.2(4))+(0.4(3))\end{pmatrix}} = \begin{pmatrix}1\\1\end{pmatrix} + \begin{pmatrix} 2.9\\ 2 \end{pmatrix} = \begin{pmatrix}3.9\\3\end{pmatrix}$$
+
+For $\widehat{\mathbf y}_{T+2\mid T}$:
+$$\widehat{\mathbf y}_{T+2\mid T} = c + A\widehat{y}_{T+1\mid T} = \begin{pmatrix}1\\1\end{pmatrix} + {\begin{pmatrix} 0.5 & 0.3 \\ 0.2 & 0.4\end{pmatrix}} \begin{pmatrix}3.9\\3\end{pmatrix} = \begin{pmatrix}1\\1\end{pmatrix} + {\begin{pmatrix} (0.5(3.9)) + (0.3(3)) \\ (0.2(3.9))+(0.4(3))\end{pmatrix}} = \begin{pmatrix}1\\1\end{pmatrix} + \begin{pmatrix} 2.85\\ 1.98 \end{pmatrix} = \begin{pmatrix}3.85\\2.98\end{pmatrix}$$
+
+- Derive and calculate the **unconditional mean** $\boldsymbol\mu$.
+$\mu = E(y_t) = (I-A)^{-1}c = (\begin{pmatrix}1 & 0\\0 & 1\end{pmatrix} - {\begin{pmatrix} 0.5 & 0.3 \\ 0.2 & 0.4\end{pmatrix}})^{-1}\begin{pmatrix}1\\1\end{pmatrix} = {\begin{pmatrix} 0.5 & -0.3 \\ -0.2 & 0.6 \end{pmatrix}}^{-1} \begin{pmatrix}1\\1\end{pmatrix} = \frac{1}{(0.5(0.6)) - (0.3(0.2))} {\begin{pmatrix} (0.6(1)) + (0.3(1)) \\ (0.2(1)) + (0.5(1)) \end{pmatrix}} \begin{pmatrix}1\\1\end{pmatrix} = \frac{1}{0.24}{\begin{pmatrix} 0.9 \\ 0.7 \end{pmatrix}} = \begin{pmatrix}\frac{15}{4}\\\frac{35}{12}\end{pmatrix}$
+
+- Explain what happens to $\widehat{\mathbf y}_{T+h\mid T}$ as $h\to\infty$, and why.
+ As $h\to\infty$, the $\widehat{\mathbf y}_{T+h\mid T} \to \begin{pmatrix}\frac{15}{4}\\\frac{35}{12}\end{pmatrix}$ as $\begin{pmatrix}\frac{15}{4}\\\frac{35}{12}\end{pmatrix}$ is the unconditional mean and the system is stable so in the long-run, it will converge to the unconditional mean.
+ 
+**System B**
+
+Now consider a **different** bivariate system:
+
+$$
+\begin{aligned}
+\Delta y_{1t} &= -0.4\big(y_{1,t-1}-y_{2,t-1}\big)+u_{1t},\\
+\Delta y_{2t} &= u_{2t},
+\end{aligned}
+\qquad
+\Delta y_{it}=y_{it}-y_{i,t-1}.
+$$
+There is no intercept or additional lagged-difference term.
+
+To get $y_{1t}$:
+$y_{1t} - y_{1,t-1} = -0.4y_{1,t-1}+0.4y_{2,t-1}+u_{1t}$
+
+$y_{1t} =  0.6y_{1,t-1}+0.4y_{2,t-1}+u_{1t}$
+
+To get $y_{2t}$:
+$y_{2t} - y_{2,t-1} = u_{2t}$
+
+$y_{2t} = y_{2,t-1} + u_{2t} (+ 0y_{1,t-1}) $
+
+Based on these results, the matrix for system B is ${\begin{pmatrix} 0.6 & 0.4 \\ 0 & 1\end{pmatrix}}$
+
+For $\widehat{\mathbf y}_{T+1\mid T}$ and a system that has no intercept:
+$$\widehat{\mathbf y}_{T+1\mid T} = {\begin{pmatrix} 0.6 & 0.4 \\ 0 & 1\end{pmatrix}}\begin{pmatrix}4\\3\end{pmatrix}= \begin{pmatrix}(0.6(4)) + (0.4(3))\\(0(4)) + (1(3))\end{pmatrix} = \begin{pmatrix}3.6\\3\end{pmatrix}$$
+
+For $\widehat{\mathbf y}_{T+2\mid T}$:
+$\widehat{\mathbf y}_{T+2\mid T} = {\begin{pmatrix} 0.6 & 0.4 \\ 0 & 1\end{pmatrix}}\begin{pmatrix}3.6\\3\end{pmatrix} = \begin{pmatrix}(0.6(3.6)) + (0.4(3))\\(0(3.6)) + (1(3))\end{pmatrix} = \begin{pmatrix}2.36\\3\end{pmatrix}$
+
+For the **unconditional mean**, the matrix can't be inverted because the determinant of the matrix is 0 which is because there is a unit root in the matrix where a $\lambda = 1$ which is not less than 1 so it doesn't lie within the unit circle and the unconditional mean is undefined. As a result, the system is nonstable.
+
+As $h\to\infty$, although the system is unstable, the forecast for the second variable remains constant at its starting value, $y_{2T}$ remains constant so $\widehat{\mathbf y}_{T+h\mid T}$ will converge to $\begin{pmatrix}y_{2t}\\y_{2t}\end{pmatrix}$.
+
+### (c) Cointegration and error correction — 9 points
+
+- Identify the cointegrating vector ($\beta$) and adjustment vector ($\alpha$). Write the system as a VECM using ($\Pi=\alpha\beta'$).
+
+Since System B is already in VECM form, we can rewrite the equations using matrix notation ($\Delta y_t = \Pi y_{t-1} + u_t$):
+
+$$\begin{pmatrix} \Delta y_{1t} \\ \Delta y_{2t} \end{pmatrix} = \begin{pmatrix} -0.4 & 0.4 \\ 0 & 0 \end{pmatrix} \begin{pmatrix} y_{1, t-1} \\ y_{2, t-1} \end{pmatrix} + \begin{pmatrix} u_{1t} \\ u_{2t} \end{pmatrix}$$
+
+For the $\Pi$ matrix, $\Pi = \alpha \beta'$ so the $\Pi$ matrix can be decomposed and give separate values of alpha and beta:
+
+$$\Pi = \begin{pmatrix} -0.4 & 0.4 \\ 0 & 0 \end{pmatrix} = \begin{pmatrix} -0.4 \\ 0 \end{pmatrix} (1 - 1 ) $$
+
+So the cointegrating vector, $\beta = \begin{pmatrix} 1 \\ 1 \end{pmatrix}$ while the adjustment vector, $\alpha = \begin{pmatrix} -0.4 \\ 0 \end{pmatrix}$
+
+- Define $z_t=y_{1t}-y_{2t}$. Derive the **AR(1) equation for $z_t$** and determine whether it is stationary.
+
+As $z_t$ is defined as $z_t=y_{1t}-y_{2t}$, $\Delta z_t = \Delta y_{1t}- \Delta y_{2t}$
+
+After substituting the terms, $\Delta z_t = -0.4\big(y_{1,t-1}-y_{2,t-1}\big)+u_{1t}- u_{2t}$
+
+Since $z_t=y_{1t}-y_{2t}$, shifting it back one time period gives $z_{t-1}=y_{1,t-1}-y_{2, t-1}$, and substituting it into the equation, it becomes:
+ $\Delta z_t = -0.4z_{t-1}+u_{1t}- u_{2t}$
+
+We know that $\Delta z_t = z_t - z_{t-1}$ so it gets substituted into the equation as well and we isolate the $z_t$ term to solve for the AR(1) equation and determine whether it is stationary:
+$z_t - z_{t-1} = -0.4z_{t-1}+u_{1t}- u_{2t}$
+
+$z_t = 0.6z_{t-1}+u_{1t}- u_{2t}$ and $v_t = u_{1t}- u_{2t}$ so the equation is simplified to:
+$z_t = 0.6z_{t-1}+v_t$
+
+In this AR(1) equation, 0.6 is the $\phi$ term and since it is less than 1, it lies within the unit circle so $z_t$ is stationary.
+
+- Explain how the two individual series can be nonstationary while their equilibrium error is stationary. Which variable adjusts to deviations from equilibrium?
+
+Two individual series can be nonstationary while their equilibrium error is stationary as individual series can act like a random walk and be unpredictable over time because of accumulated shocks. Cointegration can happen when the variables are influenced by the same stochastic trend. Since they share the same nonstationary root, the unpredictable behavior can be in synch and the nonstationary trend cancels out leaving a stationary residual bringing the two variables together. The variable that adjust to deviations from equilibrium is $y_{1t}$ with an adjustment coefficient of -0.4. In the case that $y_1$ drifts higher than $y_2$, the negative adjustment coefficient pulls it down so. the gap is minimized in the next period. Meanwhile the $y_{2t}$ term doesn't adjust as its adjustment coefficient is 0 so it acts like a random walk and pulls $y_{1t}$ towards itself.
+
+### (d) Forecasting with error correction — 5 points
+
+At the forecast origin $T$, suppose $y_{1T}=10$ and $y_{2T}=8$.
+
+- Calculate $z_T$ and the **one-step-ahead forecasts** $\widehat y_{1,T+1\mid T}$ and $\widehat y_{2,T+1\mid T}$.
+
+For $z_T$:
+With the conditions specified above, after substituting in the terms into the $z_t=y_{1t}-y_{2t}$ equation:
+$z_t=10-8 = 2$
+
+For the one-step-ahead forecasts:
+Future innovations have a conditional expectation of zero and the VECM equations can be used to forecast the changes:
+
+For $\widehat y_{1,T+1\mid T}$:
+Since $\Delta y_{1t} = -0.4\big(y_{1,t-1}-y_{2,t-1}\big)+u_{1t}$
+$\widehat{\Delta y_{1,T+1\mid T}}= -0.4(y_{1T}-y_{2T}) = -0.4(z_t) = -0.4(2) = -0.8$
+And since $\Delta y_{1,T+1} = y_{1,T+1} - y_{1T}$, the level forecast is: 
+$\widehat y_{1,T+1\mid T} = \widehat{\Delta y_{1,T+1\mid T}} + y_{1T}$
+$y_{1,T+1|T}= -0.8 + 10 = 9.2$
+
+For $\widehat y_{2,T+1\mid T}$:
+$\Delta y_{2t} = u_{2t}$ so $\Delta y_{2,T+1\mid T} = u_{2,T + 1}$ and since future innovations have a conditional expectation of zero, 
+$\widehat{\Delta y_{2,T+1\mid T}} = 0$
+And since $\Delta y_{2,T+1\mid T} = y_{2,T+1} - y_{2T}$, the level forecast is: 
+$\widehat y_{2,T+1\mid T} = \widehat{\Delta y_{2,T+1\mid T}} + y_{2T}$
+$\widehat y_{2,T+1\mid T}= 0 + 8 = 8$
+
+- Explain the effect of the equilibrium error on $\widehat y_{1,T+1\mid T}$.
+
+At time = T, the equilibrium error = 2 as calculated above. This means that $y_{1T}$ has drifted above its long-run equilibrium with $y_{2T}$ and since the adjustment coefficient is -0.4, the equilibrium error being positive is like a stop on $y_t$. It causes the predicted change to -0.8 and decreases the level forecast from 10 to 9.2 and shows the model's error-correcting behavior that shrinks the unbalanced gap over time. 
+
+- What information would be lost if the model contained only lagged first differences, **without an error-correction term**?
+
+If the model contained only lagged first differences without an error-correcting term, the model would become a standard VAR in differences and lose crucial information regarding its long-run equilibrium and forecast precision as well as its error-correcting process. For the long-run equilibrium information being lost, the model wouldn't be able to see if the variables were imbalanced. For the long-run forecast precision being lost, the long-run forecasts of both series would drift further away from each other and so they would no longer be forecasted to match and stabilize. As for the error-correcting process being lost, the model would no longer be able to pull $y_1$ back towards $y_2$ if there is a shock.
+
+\newpage
+
+## Question 2 — Spurious Regression versus Cointegration (25 points)
+
+Two series can appear related in a regression even when they are independent random walks. In contrast, cointegrated series share a stochastic trend while a particular linear combination is stationary. This simulation compares these situations directly.
+
+Compare the following two data-generating processes (DGPs).
+
+**Case A**
+
+$$
+\begin{aligned}
+x_t &= x_{t-1}+v_t,\\
+y_t &= y_{t-1}+\varepsilon_t.
+\end{aligned}
+$$
+
+**Case B**
+
+$$
+\begin{aligned}
+x_t &= x_{t-1}+v_t,\\
+z_t &= 0.6z_{t-1}+\varepsilon_t,\\
+y_t &= x_t+z_t.
+\end{aligned}
+$$
+
+The innovations $v_t$ and $\varepsilon_t$ are mutually independent iid $N(0,1)$, independent over time and across replications. Set $x_0=y_0=0$ in Case A and $x_0=z_0=0$ in Case B. Define the spread as $s_t=y_t-x_t$.
+
+Use **200 observations** per dataset, with no burn-in. Generate:
+
+- **One illustrative dataset per case**, reused in parts (a) and (c).
+- **500 additional independent datasets per case** for part (b).
+
+Call `set.seed(910)` once before generating any data; do not reset it inside the loops. Appendix A provides the data generator.
+
+```{r}
+#Simulation function
+simulate_pair <- function(case = c("A", "B"), n = 200L) {
+  case <- match.arg(case)
+  v <- rnorm(n)
+  epsilon <- rnorm(n)
+  x <- cumsum(v)  # x_0 = 0 in both cases
+
+  if (case == "A") {
+    y <- cumsum(epsilon)   # y_0 = 0
+  } else {
+    z <- numeric(n + 1L)  # z_0 = 0
+    for (t in seq_len(n)) {
+      z[t + 1L] <- 0.6 * z[t] + epsilon[t]
+    }
+    y <- x + z[-1L]
+  }
+
+  data.frame(t = seq_len(n), x = x, y = y, spread = y - x)
+}
+
+```
+
+```{r}
+#illustrative datasets
+set.seed(910)
+example_A <- simulate_pair("A")
+example_B <- simulate_pair("B")
+```
+
+
+### (a) Visual comparison — 5 points
+
+For the illustrative dataset from **each case**:
+
+- Plot $x_t$ and $y_t$ **together over time**, with a clear legend.
+- Plot $s_t=y_t-x_t$, including a horizontal zero reference line.
+- Compare the behavior of the two spreads. Which one tends to return toward a stable level, and which one may wander? Connect your explanation to the DGPs.
+
+**Submit:** Four labeled panels (or equivalent figures) and a short interpretation.
+
+```{r}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 4, 2))
+
+#Case A levels
+plot(example_A$t, example_A$y, type = "l", col = "blue", 
+     ylim = range(c(example_A$x, example_A$y)),
+     xlab = "Time (t)", ylab = "Value", main = "Case A series levels")
+lines(example_A$t, example_A$x, col = "red")
+legend("bottomright", legend = c("y_t", "x_t"), col = c("blue", "red"), lty = 1, bty = "n")
+
+#Case B levels
+plot(example_B$t, example_B$y, type = "l", col = "blue", 
+     ylim = range(c(example_B$x, example_B$y)),
+     xlab = "Time (t)", ylab = "Value", main = "Case B series levels")
+lines(example_B$t, example_B$x, col = "red")
+legend("bottomright", legend = c("y_t", "x_t"), col = c("blue", "red"), lty = 1, bty = "n")
+
+#Case A spread
+plot(example_A$t, example_A$spread, type = "l", col = "darkgreen",
+     xlab = "Time (t)", ylab = "Spread (s_t)", main = "Case A spread")
+abline(h = 0, col = "black", lty = 2, lwd = 1.5)
+
+#Case B spread
+plot(example_B$t, example_B$spread, type = "l", col = "darkgreen",
+     xlab = "Time (t)", ylab = "Spread (s_t)", main = "Case B spread")
+abline(h = 0, col = "black", lty = 2, lwd = 1.5)
+```
+
+For case A, the x_t and y_t series appear to be random walks that intersect around t = 50 but seem to be independent of each other indicating spurious behavior The spread seems to be random as well as it is only close to the horizontal reference line of 0 at t = 50 as time increases, the spread generally goes further and further away from 0. This is because subtracting one random walk from an independent random walk creates another random walk that has an infinite memory of shocks.
+
+For case B, the x_t and y_t series appear roughly follow the same trends/patterns as they are close to each other throughout the graph indicating cointegration. The spread also fluctuates around the horizontal reference line of 0. This is because taking the difference of the two series cancels out the shared nonstationary trend, leaving only the stable AR(1) process which has a finite memory.
+
+### (b) Monte Carlo regressions — 12 points
+
+For each of the 500 independent datasets in each case, estimate the **levels regression**, including an intercept:
+
+$$
+y_t=a+b x_t+u_t.
+$$
+
+Record the estimated slope $\widehat b$, its **usual OLS two-sided p-value** for $H_0:b=0$, and the regression $R^2$. Summarize the results separately for Cases A and B:
+
+```{r}
+#Generating simulations
+example_A <- simulate_pair("A")
+example_B <- simulate_pair("B")
+
+n <- 500
+sim_data_A <- data.frame(b_hat = numeric(n), p_val = numeric(n), r2 = numeric(n))
+sim_data_B <- data.frame(b_hat = numeric(n), p_val = numeric(n), r2 = numeric(n))
+
+#Case A simulations
+for (i in 1:n) {
+  df_A <- simulate_pair("A")
+  fit_A <- lm(y ~ x, data = df_A)
+  sum_A <- summary(fit_A)
+  
+  sim_data_A$b_hat[i] <- coef(fit_A)["x"]
+  sim_data_A$p_val[i] <- coef(sum_A)["x", "Pr(>|t|)"]
+  sim_data_A$r2[i]    <- sum_A$r.squared
+}
+
+#Case B simulations
+for (i in 1:n) {
+  df_B <- simulate_pair("B")
+  fit_B <- lm(y ~ x, data = df_B)
+  sum_B <- summary(fit_B)
+  
+  sim_data_B$b_hat[i] <- coef(fit_B)["x"]
+  sim_data_B$p_val[i] <- coef(sum_B)["x", "Pr(>|t|)"]
+  sim_data_B$r2[i]    <- sum_B$r.squared
+}
+
+```
+
+| Monte Carlo summary | Case A | Case B |
+|---|---:|---:|
+| Mean estimated slope $\widehat b$ |`r mean(sim_data_A$b_hat)`|`r mean(sim_data_B$b_hat)`|
+| Median $R^2$ |`r median(sim_data_A$r2)`|`r median(sim_data_B$r2)`|
+| Percentage with conventional slope p-value $<0.05$ |`r mean((sim_data_A$p_val < 0.05) * 100)`|`r mean((sim_data_B$p_val < 0.05) * 100)`|
+
+Also produce one boxplot figure comparing the distributions of $\widehat b$ across the two cases. 
+
+```{r}
+#Boxplot
+boxplot(sim_data_A$b_hat, sim_data_B$b_hat,
+        names = c("Case A", "Case B"),
+        col = c("lightblue", "lightgreen"),
+        ylab = expression(paste("Estimated Slope b_hat")),
+        main = expression(paste("Distribution of b_hat across 500 replications")))
+abline(h = 0, col = "black", lty = 3)
+abline(h = 1, col = "red", lty = 2, lwd = 1.5)
+
+```
+
+```{r}
+summary_table <- data.frame(
+  Metric = c("Mean estimated slope b_hat", "Median R^2", "Percentage with p-value < 0.05"),
+  Case_A = c(mean(sim_data_A$b_hat), median(sim_data_A$r2), mean(sim_data_A$p_val < 0.05) * 100),
+  Case_B = c(mean(sim_data_B$b_hat), median(sim_data_B$r2), mean(sim_data_B$p_val < 0.05) * 100)
+)
+
+print(summary_table)
+```
+**Inference caution:** Assess whether the usual OLS p-values are valid for each DGP.
+
+The usual OLS p-values are not valid for each DGP. For case A, the true slope coefficient is 0, so a valid test should only reject the null hypothesis 5% of the time. However, because the residuals are nonstationary, the OLS standard errors are underestimated which inflates the test statistics, causing a massive over-rejection rate. The usual p-values make it seem as if there are highly significant relationships  but none actually exist. 
+As for case B, while a strong long-run relationship does exist, the usual OLS p-values can't be trusted for exact hypothesis restrictions because the equilibrium error has substantial serial correlation which violates the iid error assumption. The t-statistics possess non-standard distributions, meaning standard OLS critical values lead to incorrect size and inference margins unless corrected for.
+
+### (c) Differencing, stationarity, and interpretation — 8 points
+
+Return to the **same illustrative datasets** from part (a). For each case:
+
+- Fit the levels regression above and a first-difference regression,
+
+   $$
+   \Delta y_t=a+b\,\Delta x_t+u_t,
+   \qquad \Delta w_t=w_t-w_{t-1}.
+   $$
+
+   Use $t=2,\ldots,200$ for the differenced regression. Compare the estimated slopes and $R^2$ values in a compact table; interpret the differences without relying on levels-regression p-values.
+   
+```{r}
+#Case A
+lev_A <- lm(y ~ x, data = example_A)
+diff_A <- lm(diff(y) ~ diff(x), data = example_A)
+
+#Case B
+lev_B <- lm(y ~ x, data = example_B)
+diff_B <- lm(diff(y) ~ diff(x), data = example_B)
+
+comparison_table <- data.frame(
+  DGP = c("Case A", "Case A", "Case B", "Case B"),
+  Specification = c("Levels", "Differences", "Levels", "Differences"),
+  `Estimated Slope (b_hat)` = c(
+    coef(lev_A)["x"],
+    coef(diff_A)["diff(x)"],
+    coef(lev_B)["x"],
+    coef(diff_B)["diff(x)"]
+  ),
+  `R-squared` = c(
+    summary(lev_A)$r.squared,
+    summary(diff_A)$r.squared,
+    summary(lev_B)$r.squared,
+    summary(diff_B)$r.squared
+  ),
+  check.names = FALSE
+)
+
+print(comparison_table)
+```
+
+For case A, the levels regression produces a misleading slope and an artificially high $R^2$ because both variables share a strong uncoupled time trend. Once shifted to first differences, the pure randomness is exposed and the slope collapses to near 0 and the $R^2$ drops to 0, matching the fact that the actual changes are independent. For case B, The levels regression yields a good fit $R^2 \approx 0.95$ and a slope near 1, isolating the true, structural cointegrating relationship. However, when using first differences, the estimated slope drops down to 0.40 and the $R^2$ falls heavily. This occurs because differencing removes all long-run equilibrium tracking information, capturing only the noisy short-run correlation between the innovations.
+
+- Apply an **ADF test** to the **known spread** $s_t=y_t-x_t$, using a constant but no deterministic trend. Select among one through four augmented lags by AIC. Report the selected lag, unit-root test statistic, its **5% critical value**, and the reject/do-not-reject decision.
+
+```{r}
+library(urca)
+#Class A
+adf_A <- ur.df(example_A$spread, type = "drift", lags = 4, selectlags = "AIC")
+
+summary(adf_A)
+```
+
+```{r}
+#Class B
+adf_B <- ur.df(example_B$spread, type = "drift", lags = 4, selectlags = "AIC")
+summary(adf_B)
+```
+
+
+- Explain whether these tests and the spread plots are consistent with the DGPs.
+These tests and spread plots are consistent with the DGPs. 
+For case A, the ADF test fails to reject the unit-root null hypothesis because the true structural spread formula is $s_t = \sum \varepsilon_t - \sum v_t$ which is a linear combination of two independent random walks so the spread is a random walk as well which matches the graph from above. For case B, the ADF rejects the unit-root hypothesis because the formula for Case B simplifies to only the error term $s_t = y_t - x_t = z_t$ and since the error term is built on a stable AR(1) transition parameter (as $\phi = 0.6 < 1$), the spread is stationary and matches the results seen in the plot above.
+
+- **Overall interpretation.** Briefly explain what the results show about spurious regression, cointegration, and what a model using only differences may overlook.
+
+For spurious regression, case A shows how easy it is to find a statistically clean-looking but actually fake relationship in level time series. If nonstationary variables wander in the same direction by chance, standard OLS treats that movement as a strong structural relationship, producing a high $R^2$ and a significant slope whne none actually exists. 
+For cointegration, case B shows that when variables are bound by a shared stochastic trend, the level regression safely isolates the long-run structural anchor with high precision. 
+For what model using only differences may overlook, while modeling only in first differences handles spurious correlation, like in Case A, applying it to other cases, like Case B, destroys valuable information. A difference-only model removes the variables' long-run coordination system. It overlooks how the levels pull back toward equilibrium following an external shock, which is why a complete Vector Error Correction Model (VECM) is required to capture both short-run and long-run components.
+
+**Test clarification:** The coefficients $(1,-1)$ defining this spread are *given by the DGP*, not estimated from a cointegrating regression. Ordinary ADF critical values are appropriate for this specific known combination; testing **estimated residuals** would require a different reference distribution.
+
+
+\newpage
+## Question 3 — Modeling and Forecasting U.S. Consumption and Income (50 points)
+
+This question examines how U.S. consumption and disposable income move over time. Estimate a VAR and a VECM separately, then compare their forecasts of consumption and income.
+
+Use quarterly real consumption (`consumption`) and real disposable personal income (`dpi`) from `AER::USMacroG`, 1950 Q1–2000 Q4. Work with their natural logarithms, $c_t$ and $i_t$. Use **1950 Q1–1985 Q4 (144 quarters)** for estimation and **1986 Q1–2000 Q4 (60 quarters)** as the test set. Make all model-selection decisions using the training sample only. Appendix B provides data setup and starter code.
+
+```{r}
+library(AER)
+data("USMacroG", package = "AER")
+
+Y <- log(as.matrix(USMacroG[, c("consumption", "dpi")]))
+colnames(Y) <- c("lc", "li")
+
+T0 <- 144L
+initial <- Y[seq_len(T0), , drop = FALSE]
+test <- Y[(T0 + 1L):nrow(Y), , drop = FALSE]
+```
+
+### (a) Data exploration and unit roots (10 points)
+
+- **Plots.** Plot log consumption and log income over time, along with their first differences. Briefly describe the trends and persistence you observe.
+
+```{r}
+#Log Consumption and Income over time
+
+plot(initial[, "lc"], type = "l", col = "blue", ylim = range(initial),
+     xlab = "Quarter", ylab = "Log Levels", main = "U.S. Log Consumption & Disposable Income")
+lines(initial[, "li"], col = "red")
+legend("topleft", legend = c("Log Consumption", "Log Income"), col = c("blue", "red"), lty = 1, bty = "n")
+
+```
+
+Both series show a strong, highly persistent, upward deterministic time trend. They are close together over the entire time period, which indicates potential long-run cointegration.
+
+```{r}
+#First Differences of Log Consumption and Log Income
+plot(diff(initial[, "lc"]), type = "l", col = "blue", ylim = range(diff(initial)),
+     xlab = "Quarter", ylab = "First Differences", main = "Quarterly Changes")
+lines(diff(initial[, "li"]), col = "red")
+legend("topright", legend = c("consumption change", "income change"), col = c("blue", "red"), lty = 1, bty = "n")
+```
+
+After being differenced, the growth trends disappear. Both series gravitate around stable, positive horizontal baselines which reflects quarterly growth and shows classic stationary properties with short-run cyclical persistence.
+
+- **Unit-root tests.** Apply ADF tests to both variables in levels and first differences. Use a constant and linear trend for the levels and a constant without trend for the differences. Select among one through four augmented lags by AIC. Report the test statistics, 5% critical values, and conclusions about stationarity.
+
+```{r}
+library(urca)
+
+#ADF in Levels 
+adf_lconsumption_levels <- ur.df(initial[, "lc"], type = "trend", lags = 4, selectlags = "AIC")
+summary(adf_lconsumption_levels)
+
+adf_lincome_levels <- ur.df(initial[, "li"], type = "trend", lags = 4, selectlags = "AIC")
+summary(adf_lincome_levels)
+
+```
+
+```{r}
+#ADF in First Differences
+adf_lconsumption_dif <- ur.df(diff(initial[, "lc"]), type = "drift", lags = 4, selectlags = "AIC")
+summary(adf_lconsumption_dif)
+
+adf_lincome_dif <- ur.df(diff(initial[, "li"]), type = "drift", lags = 4, selectlags = "AIC")
+summary(adf_lincome_dif)
+```
+
+For the log consumption levels, lag 2 is selected while for the log income levels, lag 3 is selected. Meanwhile for the log consumption difference, lag 1 is selected while lag 4 is selected for the log income difference. For the log consumption levels, the test statistic is -2.5742 while the 5% critical value is -3.43 so we fail to reject the null hypothesis and conclude that there is nonstationarity. For the income consumption levels, the test statistic is -2.0746 while the 5% critical value is -3.43 so we fail to reject the null hypothesis and conclude that there is nonstationarity. For the log consumption difference, the test statistic is -6.4161 while the 5% critical value is -2.88 so we reject the null hypothesis and conclude that there is no nonstationarity. Lastly, for the log income difference, the test statistic is -6.1155 while the 5% critical value is -2.88 so we reject the null hypothesis and conclude that there is no nonstationarity.
+
+### (b) VAR estimation and Granger causality (12 points)
+
+- **Lag selection and estimation.** Based on part (a), choose an appropriate representation of the variables. Select the VAR lag order $q$ using AIC from $q=1,2,3,4$, then estimate the VAR. Report the selected specification and estimated coefficients in a compact table.
+
+From the unit-root test in part (a), both variables are non-stationary in levels but stationary in first differences. For an unrestricted level VAR representation to remain robust under structural tests, the training data is used to determine the optimal lag structure.
+
+```{r}
+library(vars)
+var_selection <- VARselect(initial, lag.max = 4, type = "const")
+var_est <- VAR(initial, p = 4, type = "const")
+```
+
+```{r}
+coef_lc <- coef(var_est)$lc
+coef_li <- coef(var_est)$li
+
+var_coefficients <- data.frame(
+  Regressor = rownames(coef_lc),
+  `Log Consumption Eq` = coef_lc[, "Estimate"],
+  `Log Income Eq`      = coef_li[, "Estimate"],
+  check.names = FALSE
+)
+
+print(var_coefficients, row.names = FALSE)
+```
+
+- **Predictive relationships.** Interpret the cross-variable lag coefficients. Before testing formally, explain which direction(s) of predictive relationships they suggest.
+
+```{r}
+summary(var_est)
+```
+
+From direction li to lc, in the consumption equation, the first lag of disposable income is positive and significant at 0.25186 while the second lag is negative and highly significant -0.32355. This indicates that past variations in disposable income have a strong, alternating wave of predictive power over household consumption.
+As for direction lc to li, in the income equation, the first lag of consumption is positive and highly significant at 0.49688, but the second lag is negative at -0.23803. This highly significant initial response shows that changes in consumption strongly influence future income levels. Since highly significant cross-variable coefficients are visible in both directions at the 5% level, formal tests are expected to confirm strong, bi-directional predictive feedback.
+
+- **Granger causality.** Test for Granger causality in both directions. Report the test statistics, p-values, and conclusions at the 5% level. Compare the results with your expectations from the coefficient estimates; Granger causality is not evidence of structural causation.
+
+```{r}
+gc_li_to_lc <- causality(var_est, cause = "li")
+print(gc_li_to_lc)
+
+```
+
+```{r}
+gc_lc_to_li <- causality(var_est, cause = "lc")
+print(gc_lc_to_li)
+
+```
+
+The formal tests confirm bi-directional Granger causality at the 5% significance level,  matching the expectations. Past values of disposable income add unique predictive value when forecasting current consumption, and past consumption significantly reduces forecast errors for current income. However, as noted above, Granger causality is not evidence of structural causation so these results only reflect temporal precedence and predictive tracking, not a genuine physical mechanism.
+
+### (c) Johansen test and VECM estimation (18 points)
+
+- **Lag selection.** Independently select the *underlying levels-VAR* lag order $p$ using AIC from $p=2,3,4$. This determines the lag structure for the Johansen test and VECM; it need not match the lag order $q$ in part (b).
+
+```{r}
+levels_selection <- vars::VARselect(initial, lag.max = 4, type = "const")
+print(levels_selection$selection)
+```
+
+The AIC selects an optimal levels lag of 4. 
+
+- **Johansen trace test.** Apply the trace test to the log-level series using the selected $p$, with `ecdet = "none"` and `spec = "transitory"`. Report the trace statistics, 5% critical values, and decisions for $r=0$ and $r\leq 1$. State the supported cointegration rank.
+
+```{r}
+jo <- urca::ca.jo(initial, type = "trace", ecdet = "none",
+                  K = 4, spec = "transitory")
+summary(jo)
+```
+
+For rank r = 0 with no cointegration, the trace statistic is 37.22 while the critical value at 5% is 17.95 and so we reject the null hypothesis and conclude that there is at least one vector.
+
+For rank r ≤ 1 with cointegration, the trace statistic is 0.38 while the critical value is 8.18 so we fail to reject the null hypothesis and conclude that the system is not stationary. The supported cointegration rank is r = 1 because the trace statistic for r = 0 is significantly higher than its 5% critical value, we reject the null hypothesis of no cointegration. Because the test statistic for r ≤ 1 is below its critical value we fail to reject the null. The test confirms a cointegration rank of one.
+
+- **VECM estimation.** If rank one is supported, estimate the VECM using **$p-1$ lags of first differences**. Report the estimated long-run relationship (normalized on log consumption), both adjustment coefficients, and the remaining coefficients in a compact table.
+
+```{r}
+vecm_fit <- urca::cajorls(jo, r = 1)
+vecm_forecast_form <- vars::vec2var(jo, r = 1)
+print(vecm_fit)
+```
+
+```{r}
+vecm_coefficients <- coef(vecm_fit$rlm)
+
+vecm_summary_table <- data.frame(
+  Regressor = rownames(vecm_coefficients),
+  `Delta lc_t Equation` = vecm_coefficients[, "lc.d"],
+  `Delta li_t Equation` = vecm_coefficients[, "li.d"],
+  check.names = FALSE
+)
+
+print(vecm_summary_table, row.names = FALSE)
+```
+
+- **Interpretation.** With `ecdet = "none"`, the VECM includes an unrestricted intercept outside the cointegrating vector. Interpret the long-run relationship and both adjustment coefficients: how does an increase in the estimated equilibrium gap affect each variable, holding the intercept and lagged differences fixed? Does the adjustment tend to reduce the gap?
+
+The estimated long-run equilibrium relationship is defined by the error-correction term $ect_t= lc_t - 0.96800 li_t$ which indicates a long-run elasticity of consumption with respect to real disposable income of approximately 0.968. This result has strong economic significance so from 1950-2000, U.S. households consume roughly 96.8% of their marginal disposable income. This implies that long-run aggregate consumption changes are closely tied to permanent changes in income rather than short-run transitory fluctuations. When analyzing how the system responds to a mismatch, the previous period's equilibrium gap is measured by the error term $ect_{t-1}=lc_{t-1}-0.96800li_{t-1}$. An increase in this gap indicates that log consumption has exceeded its long-run trajectory relative to disposable income. Holding the unrestricted intercept and all lagged differences fixed, this positive gap generates the dynamic responses in the subsequent quarter, which is effect on consumption or $\Delta lc_t$. 
+The consumption adjustment coefficient is -0.19519. Since this coefficient is negative, a positive gap reduces consumption growth. Household spending growth pulls downwards, absorbing and correcting roughly 19.5% of the overshot imbalance within the very next quarter. 
+For the effect on income, the income adjustment coefficient is 0.31805. Because this coefficient is positive, a positive consumption gap has a strong upward pull on disposable income growth. Income growth accelerates, expanding by approximately 31.8% of the disequilibrium gap per quarter to catch up with spending from below.
+The adjustment tends to reduce the gap as the system is highly stable and self-correcting. This is due to $\alpha _1$ being negative so it pulls the lc, the top variable, downward. Meanwhile $\alpha _2$ is positive so it pushes li, the subtracted variable, upwards. Both forces operate simultaneously to shrink the imbalance from both sides. This ensures that any temporary structural deviations between household spending and disposable income do not wander away endlessly. Instead, they rapidly dissolve and pull the economy back toward its stable 96.8% long-run baseline growth path.
+
+If the trace test does not support rank one, do not impose a rank-one VECM. Explain the finding and proceed with the VAR forecast evaluation.
+
+### (d) Forecast comparison and conclusion (10 points)
+
+Use **one fixed forecast origin at 1985 Q4**. Estimate each model on the first 144 quarters and forecast the **next 60 quarters without updating the models**.
+
+- **Forecasts.** Forecast both log consumption and log income from the VAR and, if supported, the VECM. Convert any forecasts of changes back to log levels using the last observed levels; do not use future observations.
+
+```{r}
+var_pred_obj <- predict(var_est, n.ahead = 60)
+
+fc_var_lc <- var_pred_obj$fcst$lc[, "fcst"]
+fc_var_li <- var_pred_obj$fcst$li[, "fcst"]
+
+vecm_pred_obj <- predict(vecm_forecast_form, n.ahead = 60)
+
+fc_vecm_lc <- vecm_pred_obj$fcst$lc[, "fcst"]
+fc_vecm_li <- vecm_pred_obj$fcst$li[, "fcst"]
+```
+
+- **Accuracy.** Calculate RMSE on the log-level scale separately for **each model and variable** over the same 60-quarter test set. Report the results in a single table (two models by two variables).
+
+```{r}
+actual_lc <- test[, "lc"]
+actual_li <- test[, "li"]
+
+rmse <- function(actual, forecast) {
+  sqrt(mean((actual - forecast)^2))
+}
+
+rmse_table <- data.frame(
+  Model = c("Unrestricted VAR(4)", "Cointegrated VECM(3)"),
+  `Log Consumption RMSE` = c(rmse(actual_lc, fc_var_lc), rmse(actual_lc, fc_vecm_lc)),
+  `Log Income RMSE`      = c(rmse(actual_li, fc_var_li), rmse(actual_li, fc_vecm_li)),
+  check.names = FALSE
+)
+
+print(rmse_table)
+```
+
+- **Plots.** Show the actual series and model forecasts in two panels, one for log consumption and one for log income.
+
+```{r}
+time_axis <- 145:(145 + 60 - 1)
+
+par(mfrow = c(2, 1), mar = c(4, 4, 3, 2))
+
+#Log Consumption
+plot(time_axis, actual_lc, type = "l", lwd = 2, col = "black",
+     ylim = range(c(actual_lc, fc_var_lc, fc_vecm_lc)),
+     xlab = "Quarter Index", ylab = "Log Consumption", main = "Out-of-Sample Log Consumption Forecasts")
+lines(time_axis, fc_var_lc, col = "blue", lty = 2, lwd = 1.5)
+lines(time_axis, fc_vecm_lc, col = "red", lty = 1, lwd = 1.5)
+legend("topleft", legend = c("Actual", "VAR(4)", "VECM(3)"), 
+       col = c("black", "blue", "red"), lty = c(1, 2, 1), lwd = c(2, 1.5, 1.5), bty = "n")
+
+#Log Income
+plot(time_axis, actual_li, type = "l", lwd = 2, col = "black",
+     ylim = range(c(actual_li, fc_var_li, fc_vecm_li)),
+     xlab = "Quarter Index", ylab = "Log Income", main = "Out-of-Sample Log Income Forecasts")
+lines(time_axis, fc_var_li, col = "blue", lty = 2, lwd = 1.5)
+lines(time_axis, fc_vecm_lc, col = "red", lty = 1, lwd = 1.5)
+legend("topleft", legend = c("Actual", "VAR(4)", "VECM(3)"), 
+       col = c("black", "blue", "red"), lty = c(1, 2, 1), lwd = c(2, 1.5, 1.5), bty = "n")
+```
+
+- **Conclusion.** Compare the models' forecast accuracy for each variable. Discuss what the results suggest about the value of modeling the long-run relationship. Remember that the models also have independently selected lag orders.
+
+The out-of-sample forecast table reveals that the Unrestricted VAR(4) has a lower RMSE than the Cointegrated VECM(3) for both log consumption and log disposable income. For consumption, the VAR(4) error is about 0.023 compared to the VECM's 0.053. For income, the VAR(4) maintains an error of 0.064 compared to the VECM's 0.108. While it is expected that embedding long-run equilibrium tracking via a VECM should improve forecasting accuracy, empirical time-series forecasting often encounters estimation uncertainty trade-off over fixed horizons such as structural breaks and parameter shifts, rigidity of the VECM, and flexibility of the unrestricted VAR. 
+For structural breaks and parameter shifts, the training sample ranges fron 1950–1985, while the test sample covers 1986–2000. The post-1985 era has a permanent drop in the volatility of both consumption and income growth.
+For the rigidity of the VECM, a VECM imposes a highly rigid restriction on the long-run path by anchoring it to a specific historical cointegrating vector and adjustment weights are estimated on pre-1986 data. If the long-run structural relationship drifted even slightly or if the underlying growth constants shifted, the VECM's error-correction mechanism will continuously force the forecasts back toward an outdated equilibrium path, compounding forecast errors.
+For the flexibility of the unrestricted VAR, because the unrestricted level VAR(4) estimates the lag coefficients freely without imposing a structural level tie, it is a much more flexible curve-fitter. It functions implicitly as a localized trend tracker. Over time, its looser mathematical constraints allowed it to adapt much better to the changed dynamics of the test set, shielding it from the persistent bias that hindered the VECM.
+For the independent lag selections, the lag orders for the VAR and VECM were optimized using the AIC on the training data alone to eliminate serial correlation. This confirms that the VECM's weaker performance is not a tracking flaw of its short-run lags. Instead, it is driven by the long-run error-correction terms over-fitting to the pre-1986 historical baseline. This result gives an important warning in econometrics which is that imposing theoretically sound long-run restrictions does not automatically guarantee superior out-of-sample predictive power if the underlying economy experiences structural shifts.
+
+If rank one is not supported, report only the VAR forecast results and explain why a VECM comparison is not appropriate.
+
+\newpage
+
+## Appendix A — Simulation starter code
+
+The generator returns the two series and their known spread. Complete the regressions, summaries, tests, and plots. All starter chunks have `eval: false`; run them in your solution, not when rendering the handout.
+
+```{r}
+#| label: q2-starter-generator
+#| eval: false
+simulate_pair <- function(case = c("A", "B"), n = 200L) {
+  case <- match.arg(case)
+  v <- rnorm(n)
+  epsilon <- rnorm(n)
+  x <- cumsum(v)  # x_0 = 0 in both cases
+
+  if (case == "A") {
+    y <- cumsum(epsilon)   # y_0 = 0
+  } else {
+    z <- numeric(n + 1L)  # z_0 = 0
+    for (t in seq_len(n)) {
+      z[t + 1L] <- 0.6 * z[t] + epsilon[t]
+    }
+    y <- x + z[-1L]
+  }
+
+  data.frame(t = seq_len(n), x = x, y = y, spread = y - x)
+}
+```
+
+Generate the illustrative datasets once. Then generate 500 additional independent datasets per case for the Monte Carlo analysis.
+
+```{r}
+#| label: q2-starter-loop
+#| eval: false
+set.seed(910)  # Set only once before generating data.
+example_A <- simulate_pair("A")
+example_B <- simulate_pair("B")
+
+# Draw 500 independent samples per case.
+# Fit the assigned regression and save the case, replication,
+# slope estimate, usual OLS slope p-value, and R-squared.
+# Complete the summaries and figures yourself.
+```
+
+For Question 2(c), use `urca::ur.df()` with `type = "drift"`, `lags = 4`, and `selectlags = "AIC"`. Compare **tau2** with its 5% critical value.
+
+\newpage
+
+## Appendix B — Question 3 data and VECM starter code
+
+Use `AER`, `urca`, and `vars`. These examples provide setup and VECM commands; complete the VAR estimation, forecasts, and comparison yourself.
+
+### B.1 Load the data
+
+```{r}
+#| label: q3-data-setup
+#| eval: false
+data("USMacroG", package = "AER")
+Y <- log(as.matrix(USMacroG[, c("consumption", "dpi")]))
+colnames(Y) <- c("lc", "li")
+stopifnot(nrow(Y) == 204L, all(is.finite(Y)))
+T0 <- 144L
+initial <- Y[seq_len(T0), , drop = FALSE]
+test <- Y[(T0 + 1L):nrow(Y), , drop = FALSE]
+```
+
+### B.2 Estimation guidance
+
+For ADF tests, use `urca::ur.df()` with `lags = 4` and `selectlags = "AIC"`; use `type = "trend"` for log levels and `type = "drift"` for first differences. Report the **tau3** or **tau2** statistic, respectively, with its matching critical value.
+
+Select lag orders **separately** for the two models using `vars::VARselect()` with `type = "const"`:
+
+- **VAR:** Apply AIC to the representation selected in part (b), considering $q=1,2,3,4$ (`lag.max = 4`).
+- **Johansen/VECM:** Apply AIC to the **log-level** training data, considering $p=2,3,4$ (`lag.max = 4`). In `ca.jo()`, set `K = p`; the VECM then has $p-1$ lags of first differences.
+
+The following commands carry out the Johansen trace test and estimate a rank-one VECM when justified. Generate the forecasts yourself.
+
+```{r}
+#| label: q3-vecm-starter
+#| eval: false
+# Set p to the levels-VAR lag order selected for the Johansen test.
+jo <- urca::ca.jo(initial, type = "trace", ecdet = "none",
+                  K = p, spec = "transitory")
+summary(jo)
+
+# Run the next commands ONLY if the trace test supports rank one.
+vecm_fit <- urca::cajorls(jo, r = 1)
+vecm_forecast_form <- vars::vec2var(jo, r = 1)
+```
+
+`vec2var()` converts the estimated VECM into an equivalent form for forecasting; it does **not** fit an unrestricted levels VAR. Select each model independently using **training data only**. Reserve the test set for forecast evaluation.
+
+\newpage
+
+## References
+
+- Greene, W. H. (2003). *Econometric Analysis* (5th ed.), Table F5.1 (`AER::USMacroG`).
+- Engle, R. F., & Granger, C. W. J. (1987). Co-integration and error correction: Representation, estimation, and testing. *Econometrica*, 55(2), 251–276.
+- Johansen, S. (1991). Estimation and hypothesis testing of cointegration vectors in Gaussian vector autoregressive models. *Econometrica*, 59(6), 1551–1580.
+- MacKinnon, J. G. (2010). *Critical Values for Cointegration Tests*. Queen's Economics Department Working Paper 1227, Table 2. [Paper](https://qed.econ.queensu.ca/working_papers/papers/qed_wp_1227.pdf).
+- R documentation: [`AER::USMacroG`](https://search.r-project.org/CRAN/refmans/AER/html/USMacroG.html), [`urca::ca.jo`](https://search.r-project.org/CRAN/refmans/urca/html/ca.jo.html), [`urca::ur.df`](https://search.r-project.org/CRAN/refmans/urca/html/ur.df.html), and [`vars::VARselect`](https://search.r-project.org/CRAN/refmans/vars/html/VARselect.html).

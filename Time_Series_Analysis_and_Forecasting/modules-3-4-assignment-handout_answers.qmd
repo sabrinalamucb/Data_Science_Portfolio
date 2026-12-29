@@ -1,0 +1,1081 @@
+---
+title: "Modules 3–4 Assignment — ARMA Models, Forecasting, and Evaluation"
+subtitle: "Applied Time Series Analysis and Forecasting (W271)"
+author: "Prof. Majid Makinayeri"
+format:
+  pdf:
+    toc: true
+    toc-depth: 2
+    fig-align: center
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Submission
+
+Submit one PDF containing all derivations, code, tables, figures, and written responses.
+
+| Question | Points |
+|---|---:|
+| Analytical Question 1 | 35 |
+| Simulation Question 2 | 20 |
+| Empirical Question 3 | 45 |
+| **Total** | **100** |
+
+## Analytical Question 1 (35 points)
+
+*ARMA properties, dynamic responses, and forecasting*
+
+This question examines how time-series processes are represented, how their statistical properties
+are derived, and how they respond to innovations and generate forecasts.
+
+Consider the following processes:
+
+$$
+\begin{aligned}
+(1)\quad y_t &= 0.4+0.6y_{t-1}+\varepsilon_t,\\
+(2)\quad y_t &= 1+\varepsilon_t+0.5\varepsilon_{t-1},\\
+(3)\quad y_t &= 0.4+1.1y_{t-1}+\varepsilon_t+0.5\varepsilon_{t-1},
+\end{aligned}
+$$
+
+where $\{\varepsilon_t\}\sim WN(0,1)$.
+
+### (a) Representation and model conditions (9 points)
+
+For each process:
+
+1. Write its backshift representation and identify whether it is an AR, MA, or ARMA process,
+   including its order.
+   
+Process (1):  $y_t = 0.4+0.6y_{t-1}+\varepsilon_t$ becomes
+              $y_t = 0.4+0.6By_t+\varepsilon_t$ then
+              $y_t-0.6By_t = 0.4+\varepsilon_t$ and simplifies to
+              $y_t(1-0.6B) = 0.4+\varepsilon_t$
+              
+This process is an AR process with an order of 1
+
+Process (2):  $y_t = 1+\varepsilon_t+0.5\varepsilon_{t-1}$ and becomes
+              $y_t = 1+\varepsilon_t+0.5B\varepsilon_{t}$ and simplifies to
+              $y_t = 1+\varepsilon_t(1+0.5B)$
+              
+This process is a MA process with an order of 1
+
+Process (3): $y_t = 0.4+1.1y_{t-1}+\varepsilon_t+0.5\varepsilon_{t-1}$ becomes
+             $y_t-1.1By_t = 0.4+\varepsilon_t+0.5B\varepsilon_t$ and simplifies to
+             $y_t(1-1.1B) = 0.4+\varepsilon_t(1+0.5B)$
+             
+This process is an ARMA process with an order of (1,1)
+
+2. Write the relevant characteristic polynomial or polynomials and calculate their roots.
+
+Process (1) AR polynomial: $\Phi(z) = (1-0.6z)$
+
+Calculating process (1) AR roots: $0 = 1-0.6z$
+                               $-1 = -0.6z$
+                               $\frac 1{0.6} = z$
+                               $\frac 5{3} = 1 \frac 2{3} = x$
+                                
+Process (2) MA polynomial: $\Phi(z) = (1+0.5z)$
+
+Calculating process (2) MA roots: $0 = (1+0.5z)$
+                                  $ -1 = 0.5z$
+                                  $-\frac 1{0.5} = z$
+                                  $-2 = z$
+
+Process (3) AR polynomial: $\Phi(z) = (1-1.1z)$
+
+Calculating process (3) AR roots: $0 = (1-1.1z)$
+                                  $ -1 = -1.1z$
+                                  $\frac 1{1.1} = \frac {10}{11} = z$
+                                  
+Process (3) MA polynomial: $\Phi(z) = (1+0.5z)$
+
+Calculating process (3) MA roots: $0 = (1+0.5z)$
+                                  $ -1 = 0.5z$
+                                  $-\frac 1{0.5} = z$
+                                  $-2 = z$
+
+
+3. Use the roots to determine whether the process is stationary and whether it is invertible.
+   Briefly justify each conclusion.
+
+Process (1)'s AR root is approximately 1.6667 and its absolute value is greater than 1 so it's outside the scope of the unit circle so it is stationary and it is also invertible because there don't have MA roots.
+
+Process (2)'s MA root is stationary as it has MA roots which has stationary white noise variables. The MA root is -2 and its absolute value is greater than 1 so it's outside the scope of the unit circle so it is invertible.
+
+Process (3)'s AR root is approximately 0.9091 and its absolute value is less than 1 so it's within the scope of the unit circle so it isn't stationary but it's MA root is -2 so its absolute value is greater than 1 meaning that it is outside the scope of the unit circle so it is invertible.
+   
+
+After completing the three processes, explain why stationarity and invertibility are separate properties.
+
+Stationarity and invertibility are independent because stationarity controls the stability of a time series mean, variance, and covariance and it depends only on the AR parameters while invertibility is defined by the error term being able to be calculated by the past data and depends only on the MA parameters.
+
+### (b) Moments and autocorrelation (10 points)
+
+For each process that you determine to be stationary:
+
+1. Derive its unconditional mean and variance.
+
+Process (1):  $y_t = 0.4+0.6y_{t-1}+\varepsilon_t$ 
+
+Unconditional mean: Assume $E[y_t] = E[y_{t-1}] = \mu$
+                           $\mu = 0.4+0.6\mu+\varepsilon_t$
+                           $\mu = 0.4+0.6\mu+0$
+                           $\mu-0.6\mu = 0.4$
+                           $0.4\mu = 0.4$
+                           $\mu = 1$
+                           
+Unconditional variance:    $Var(y_t) = Var(0.4+0.6y_{t-1}+\varepsilon_t)$ 
+                           $Var(y_t) = 0.6^2 Var(y_{t-1})+Var(\varepsilon_t)$
+          With the assumptions that $Var(y_t) = Var(y_{t-1}) = \gamma_0$ 
+          and since $\{\varepsilon_t\}\sim WN(0,1)$, $Var(\varepsilon_t) = 1$
+                           $\gamma_0 = 0.36 \gamma_0+1$
+                           $\gamma_0 - 0.36 \gamma_0 = 1$
+                           $0.64\gamma_0 = 1$
+                           $\gamma_0 = \frac{25}{16}$
+                           
+                           
+Process (2):  $y_t = 1+\varepsilon_t+0.5\varepsilon_{t-1}$
+
+Unconditional mean: Assume $E[y_t] = \mu$
+                           $\mu = E[1+\varepsilon_t+0.5\varepsilon_{t-1}]$
+                           $\mu = 1 + E[\varepsilon_t]+0.5E[\varepsilon_{t-1}]$
+                           And since $\{\varepsilon_t\}\sim WN(0,1)$, $E[\varepsilon_t] = 0$
+                           $\mu = 1 + 0+0.5(0)$
+                           $\mu = 1$
+
+Unconditional variance: $Var(y_t) = Var(1+\varepsilon_t+0.5\varepsilon_{t-1})$
+                        $Var(y_t) = Var(\varepsilon_t)+0.5^2Var(\varepsilon_{t-1})$
+                        Assuming that $Var(y_t) = \gamma_0$
+                        And since $\{\varepsilon_t\}\sim WN(0,1)$, 
+                        $Var(\varepsilon_t) = Var(\varepsilon_{t-1}) = 1$
+                        $\gamma_0 = 1+0.5^2(1)$
+                        $\gamma_0 = 1.25$
+
+2. Derive its autocovariance function $\gamma_k$ and autocorrelation function
+   $\rho_k=\gamma_k/\gamma_0$. Show the main steps for lag zero, lag one, and the general lag $k$.
+
+Process (1): As seen above, $y_t = 0.4+0.6y_{t-1}+\varepsilon_t$$
+and it is known that $Y_t = \phi Y_{t-1} + \varepsilon_t$ and $\rho_k = \phi_k$
+so following this form, since 0.4 is a constant, it isn't relevant and the                equation becomes $\tilde y_t = 0.6 \tilde y_{t-1} \varepsilon_t$
+
+Autocorrelation: Since $\tilde y_t = 0.6 \tilde y_{t-1} \varepsilon_t$, 0.6 is the $\phi$ and at lag 0, $\rho_0 = 0.6^0 = 1$, 
+lag 2, $\rho_1 = 0.6^1 = 0.6$, 
+and at lag k, $\rho_k = 0.6^k$
+
+Autocovariance: Since $\rho_k=\gamma_k/\gamma_0$, $\gamma_k = \rho_k * \gamma_0$ and after plugging in the values found for $\rho_k$ and $\gamma_0$, 
+$\gamma_k = 0.6^k * \frac{25}{16}$ 
+or $\gamma_k = 0.6^k * 1.5625$
+
+Process (2): As seen above, $y_t = 1+\varepsilon_t+0.5\varepsilon_{t-1}$ and it is known that $Y_t = \mu + \varepsilon_t + \theta\varepsilon_{t-1}+ ... + \theta\varepsilon_{q-1}$ 
+
+Autocorrelation: Following the form from above, $\theta = 0.5$ 
+and at lag 0, $\rho_0 = \frac{\gamma_0}{\gamma_0} = 1$ 
+and at lag 1, $\rho_1 = \frac{\gamma_1}{\gamma_0} = \frac{\theta\sigma^2}{(1+\theta^2)\sigma^2} = \frac{\theta}{1+\theta^2} = \frac{0.5}{1+0.5^2} = \frac{0.5}{1.25} = 0.40$ 
+and at lag k, $\rho_k = \frac{0}{(1+\theta^2)\sigma^2} = 0$ for all k > 1
+
+Autocovariance: Since $\rho_k=\gamma_k/\gamma_0$, $\gamma_k = \rho_k * \gamma_0$ and after plugging in the values found for $\rho_k$ and $\gamma_0$,
+$\gamma_k = 0 * 1 = 0$
+
+For any nonstationary process, explain why time-invariant unconditional moments and an
+autocorrelation function are not calculated.
+
+Time-invariant unconditional moments and am autocorrelation function aren't calculated for any nonstationary process because they depend on time and so the unconditional variance changes over time while the covariance between two positions depends on the position in time, not just the displacement lag so there is no stability and constance so there's no single fixed-variance or correlation.
+
+Compare the valid autocorrelation functions and explain how their different patterns would appear in sample ACF plots.
+
+For Process 1, the autocorrelation function was $\rho_k = 0.6^k$ which would look like a gradual geometric decay and the sample ACF plot will show that there's a spike at lag 1 at around 0.6, and subsequent spikes (lag 2, 3, 4...) will smoothly tail off towards zero in a geometric curve. Meanwhile for Process 2, at k = 1 the $\rho_1 = 0.4$ and afterwards at k > 1, $\rho_k = 0$ so it is at 0.4 then cuts off sharply at k > 1 and the sample ACF plot will show that there's a spike at lag 1 around 0.4, then immediately following lag 1, lag 2, 3, 4, ... will drop down around 0, meaning there's no structural correlation.
+
+### (c) Dynamic responses (6 points)
+
+For each stationary process, consider a one-unit innovation $\varepsilon_t=1$, with all other innovations equal to zero.
+
+1. Derive the dynamic multiplier at horizon $j$,
+
+   $$
+   \frac{\partial y_{t+j}}{\partial\varepsilon_t},
+   $$
+
+   and use these multipliers to write the impulse response function for $j=0,1,2,\ldots$.
+   Use repeated substitution where necessary.
+   
+   Process (1): 
+   
+   At j = 0, $y_t = 0.4+0.6y_{t-1}+\varepsilon_t$ and after taking the derivative, the dynamic multiplier is, $\frac{\partial y_{t}}{\partial\varepsilon_t} = 1$
+   
+   At j = 1, $y_{t+1} = 0.4+0.6y_{t}+\varepsilon_{t+1} = 0.4+0.6(0.4+0.6y_{t-1}+\varepsilon_t)+\varepsilon_{t+1} = 0.4+0.24+0.36y_{t-1}+0.6\varepsilon_{t}+\varepsilon_{t+1}$ which simplifies to
+   $y_{t+1} = 0.64+0.36y_{t-1}+0.6\varepsilon_{t}+\varepsilon_{t+1}$, and after taking the derivative, the dynamic multiplier is $\frac{\partial y_{t+1}}{\partial\varepsilon_t} = 0.6$
+   
+   At j = 2, $y_{t+2} = 0.4+0.6y_{t+1}+\varepsilon_{t+2} = 0.64 + (0.36(0.4 + 0.6y_{t-1} + \varepsilon_t) + 0.6\varepsilon_{t+1}) + \varepsilon_{t+2} = 0.784 + 0.216{y_t-1} + 0.36\varepsilon_t + 0.6\varepsilon_{t+1} + \varepsilon_{t+2}$, and after taking the derivative, the dynamic multiplier is $\frac{\partial y_{t+2}}{\partial\varepsilon_t} = 0.36$
+   
+   At j = ..., by now we can see the pattern that the dynamic multiplier has with each increasing term so the dynamic multiplier for the jth term is $\frac{\partial y_{t+j}}{\partial\varepsilon_t} = 0.6^j$
+   
+   Process(2):
+   
+   At j = 0, $y_t = 1+\varepsilon_t+0.5\varepsilon_{t-1}$ and after taking the derivative, the dynamic multiplier is $\frac{\partial y_{t}}{\partial\varepsilon_t} = 1$
+   
+   At j = 1, $y_{t+1} = 1+\varepsilon_{t+1}+0.5\varepsilon_{t}$ and after taking the derivative, the dynamic multiplier is $\frac{\partial y_{t+1}}{\partial\varepsilon_t} = 0.5$
+   
+   At j = 2+, $y_{t+1} = 1+\varepsilon_{t+2}+0.5\varepsilon_{t+1}$ and there is no $\varepsilon_{t}$ term so the dynamic multiplier is 0 not only for when j = 2, but any value greater than it as well
+   
+2. Calculate the cumulative response through horizon $H$ for each stationary process and find its
+   limit as $H\rightarrow\infty$:
+
+   $$
+   \sum_{j=0}^{H}\frac{\partial y_{t+j}}{\partial\varepsilon_t}.
+   $$
+
+Process 1: Since $\sum_{j=0}^{H}\frac{\partial y_{t+j}}{\partial\varepsilon_t}$, for process 1, $\sum_{j=0}^{H}0.6^j$ which becomes $\frac{1-0.6^{H+1}}{1-0.6}$ and when H approaches infinity, the 0.6^H term becomes smaller and smaller and approaches 0 so essentially it becomes $\frac{1}{0.4} = 2.5$ as H approaches infinity.
+
+Process 2: Since $\sum_{j=0}^{H}\frac{\partial y_{t+j}}{\partial\varepsilon_t}$, for process 2,$\sum_{j=0}^{H} = 1 + 0.5 + 0 + ... + 0 = 1.5$ since the dynamic multiplier is 0 at H = 2 so the values for H approaching infinity would also be 0.
+
+
+### (d) Point forecasts (5 points)
+
+For each stationary process, let $I_T$ denote the information available through time $T$, and
+assume that
+
+$$
+\mathbb{E}[\varepsilon_{T+h}\mid I_T]=0
+\qquad\text{for every }h\geq 1.
+$$
+
+Define the $h$-step-ahead forecast as
+
+$$
+\widehat y_{T+h\mid T}=\mathbb{E}[y_{T+h}\mid I_T].
+$$
+
+Complete the following tasks:
+
+1. For each stationary process, derive the general $h$-step-ahead forecast.
+
+Process (1): Looking back at the past calculations, $\widehat y_{T+h\mid T}=0.4(\sum_{j=0}^{h-1}0.6^j) + 0.6^hy_T$ and plugging integrating with the geometric series sum, results in $\widehat y_{T+h\mid T}=0.4(\frac{1-0.6^h}{1-0.6}) + 0.6^hy_T$ which becomes
+$\widehat y_{T+h\mid T}=1-0.6^h + 0.6^hy_T$
+
+Process (2): Looking back at past calculations, at h = 1 there is only one present error term as the other one is in the future so, $\widehat y_{T+h\mid T} = 1 + 0.5\varepsilon_t$ but there are no error terms at h = 2 even at higher values since the error terms shift to future error terms and so that only leaves the 1 from the equation as h approaches infinity so $\widehat y_{T+h\mid T}=1, h \geq 2$
+
+
+2. For each stationary process, find the limit of the forecast as $h\rightarrow\infty$.
+
+Process (1):
+
+Based on the derivation of the general $h$-step-ahead forecast above:
+$\widehat y_{T+h\mid T}=1-0.6^h + 0.6^hy_T$ and so as $h\rightarrow\infty$, both 0.6 terms get smaller and smaller as multiplying values less than 1 together results in a smaller term so ultimately as $h\rightarrow\infty$, $\widehat y_{T+h\mid T}=1$ and the limit is 1 in this case
+
+Process(2):
+Based on the derivation of the general $h$-step-ahead forecast above:
+$y_{T+h\mid T}=1, h \geq 2$ so as $h\rightarrow\infty$, $y_{T+h\mid T}=1$ and so the limit of the forecast would be 1 in this case
+
+### (e) Forecast errors (5 points)
+
+Using the same information set $I_T$, define the $h$-step-ahead forecast error as
+
+$$
+e_{T+h\mid T}=y_{T+h}-\widehat y_{T+h\mid T}.
+$$
+
+For each stationary process:
+
+1. Derive the general $h$-step-ahead forecast error in terms of future innovations.
+
+Process (1):
+Based on the answers from above, the $y_{T+h}$ for this process is $y_{T+h}=1-0.6^h + 0.6^hy_T + \sum_{j=0}^{h-1}0.6^j\varepsilon_{T+h-j}$ and so to get the general $h$-step-ahead forecast error in terms of future innovations, we take this value and subtract the $\widehat y_{T+h\mid T}$ term we found from earlier
+$e_{T+h\mid T} = 1 - 0.6^h + 0.6^hy_T + \sum_{j=0}^{h-1}0.6^j\varepsilon_{T + h - j} - (1-0.6^h + 0.6^hy_T)$ which becomes
+$e_{T+h\mid T} = \sum_{j=0}^{h-1}0.6^j\varepsilon_{T + h - j} = \varepsilon_{T+h} + 0.6\varepsilon_{T+h-1} + 0.6^2\varepsilon_{T+h-2}, ..., 0.6^{h-1}\varepsilon_{T+1}$
+
+Process (2):
+Based on the answers from above, the general $h$-step-ahead forecast error depends on the h because if h = 1, $y_{T+h} = 1 + \varepsilon_{t+1} + 0.5\varepsilon_{T}$ and the error term would be $e_{T+1\mid T} = 1+\varepsilon_{t+1}+0.5\varepsilon_{T} - (1+\varepsilon_t+0.5\varepsilon_{T})$ which becomes
+$e_{T+1\mid T} = 1 + \varepsilon_{t+1} + 0.5\varepsilon_{T} - (1 + 0.5\varepsilon_{T})$ and simplifies to
+$e_{T+1\mid T} = \varepsilon_{t+1}$ at h = 1
+
+However for $h \geq 2$, the $y_{T+h} = 1$ so the error term would be $e_{T+h\mid T} = 1 + \varepsilon_{t+1} + 0.5\varepsilon_{T} - 1$ which becomes
+$e_{T+h\mid T} = \varepsilon_{T+h}+0.5\varepsilon_{T+h-1}$
+
+
+2. Derive its mean squared forecast error:
+
+   $$
+   MSE_h
+   =\mathbb{E}\!\left[\left(y_{T+h}-\widehat y_{T+h\mid T}\right)^2\mid I_T\right]
+   =\mathbb{E}\!\left[e_{T+h\mid T}^{\,2}\mid I_T\right].
+   $$
+Process (1): From the MSE equation above and the previous answers, we square the error term of process 1 to get the mean squared forecast error but it is a finite series so using the standard summation formula, it simplifies to
+$MSE_h = \frac{1 - 0.36^h}{1-0.36} = \frac{1-0.36^h}{0.64}$
+
+Process (2): From the MSE equation above and the previous answers, we have two MSEs which depend on the h. 
+
+For h = 1, error term is 1 and to get the MSE, we square it and it still stays 1 so the mean squared forecast error is 1 at h = 1.
+
+For $h \geq 2$, the error term is $\varepsilon_{T+h}+0.5\varepsilon_{T+h-1}$ and after squaring it, $MSE_h = \varepsilon_{T+h}^2 +\varepsilon_{T+h-1}\varepsilon_{T+h} + 0.25\varepsilon_{T+h-1}^2$ and following white noise properties, the middle term is 0 while the squared terms are 1 so it becomes $MSE_h = 1^2 +0 + 0.25(1)^2$ and ultimately becomes 1.25
+
+3. Find the limit of $MSE_h$ as $h\rightarrow\infty$.
+Process (1):
+As $h\rightarrow\infty$, the 0.36 term will go towards 0 and so the $MSE = \frac{1}{0.64}$ as h approaches infinity which becomes 1.5625 so the limit is 1.5625 for process 1
+
+Process (2):
+As $h\rightarrow\infty$, the MSE stays at the constant value of 1.25
+
+---
+
+## Simulation Question 2 (20 points)
+
+*Short-run differences and long-run forecast convergence*
+
+Question 1 derived the theoretical point forecast and forecast MSE for Process (1). This question uses simulation to illustrate how its forecast distribution changes as the forecast horizon increases.
+
+Consider again:
+
+$$
+y_t=0.4+0.6y_{t-1}+\varepsilon_t,
+\qquad
+\varepsilon_t\overset{\mathrm{iid}}{\sim}N(0,1).
+$$
+
+In an i.i.d. simulation, the observations within each sample can be generated independently. A time-series forecast simulation is different: observations within each future path must be generated in chronological order because each future value depends on the preceding value.
+
+The simulation follows these steps:
+
+1. Fix a forecast origin $y_T$.
+2. Starting from that same $y_T$, simulate the next $H$ observations $D$ times. In each repetition,
+   draw a new sequence of future innovations and generate the observations recursively. Each
+   repetition produces one possible future path.
+3. At each horizon $h$, use the $D$ simulated values of $y_{T+h}$ to approximate its conditional
+   forecast distribution.
+4. Use the mean of that distribution as the simulation-based point forecast and its variance as the
+   simulation-based forecast uncertainty.
+
+### Example of the simulation procedure
+
+The following code illustrates the procedure for a different process:
+
+$$
+x_t=0.2+0.4x_{t-1}+u_t,
+\qquad
+u_t\overset{\mathrm{iid}}{\sim}N(0,1).
+$$
+
+```r
+set.seed(1)
+
+# Specify the example process and simulation settings
+alpha <- 0.2
+phi <- 0.4
+sigma <- 1
+origin <- 2
+H <- 10
+D <- 100
+
+# Generate one complete future path from a fixed forecast origin
+simulate_path <- function(origin, H, alpha, phi, sigma) {
+  future <- numeric(H)
+  previous <- origin
+
+  for (h in seq_len(H)) {
+    future[h] <- alpha + phi * previous + rnorm(1, 0, sigma)
+    previous <- future[h]
+  }
+
+  future
+}
+
+# Repeat the procedure to obtain D possible future paths
+future_paths <- replicate(
+  D,
+  simulate_path(origin, H, alpha, phi, sigma)
+)
+
+# Summarize the simulated forecast distribution at each horizon
+point_forecast <- rowMeans(future_paths)
+forecast_variance <- apply(future_paths, 1, var)
+```
+
+Each column of `future_paths` contains one possible future path. Each row contains the $D$ possible
+outcomes at a particular forecast horizon.
+
+### Assigned simulation
+
+For Process (1), use three fixed forecast origins:
+
+$$
+y_T\in\{-2,1,4\}.
+$$
+
+For each origin, simulate $D=5{,}000$ possible future paths through horizon $H=40$.
+
+Begin with `set.seed(271)` and use this single seed throughout the question. Simulate the three
+origins in the order shown above and use the same simulated paths in parts (a) and (b).
+
+Adapt the procedure illustrated in the example by replacing the example parameters with those of
+Process (1).
+
+No historical sample or burn-in is required because the forecast origins are fixed.
+
+```{r}
+set.seed(271)
+alpha <- 0.4
+phi <- 0.6
+sigma <- 1
+origins <- c(-2, 1, 4)
+H <- 40
+D <- 5000
+
+# Generate one complete future path from a fixed forecast origin
+simulate_path <- function(origin, H, alpha, phi, sigma) {
+  future <- numeric(H)
+  previous <- origin
+
+  for (h in seq_len(H)) {
+    future[h] <- alpha + phi * previous + rnorm(1, 0, sigma)
+    previous <- future[h]
+  }
+
+  future
+}
+
+point_forecasts_stored   <- matrix(NA, nrow = H, ncol = length(origins))
+forecast_variances_stored <- matrix(NA, nrow = H, ncol = length(origins))
+
+colnames(point_forecasts_stored)   <- paste0("origin_", origins)
+colnames(forecast_variances_stored) <- paste0("origin_", origins)
+
+for (i in seq_along(origins)) {
+    origin <- origins[i]
+  # Repeat the procedure to obtain D possible future paths
+  future_paths <- replicate(
+    D,
+    simulate_path(origin, H, alpha, phi, sigma)
+  )
+
+  # Summarize the simulated forecast distribution at each horizon
+  point_forecast <- rowMeans(future_paths)
+  forecast_variance <- apply(future_paths, 1, var)
+  point_forecasts_stored[, i]   <- point_forecast
+  forecast_variances_stored[, i] <- forecast_variance
+}
+```
+
+
+### (a) Point forecasts (10 points)
+
+For each forecast origin and horizon, calculate the average of the $D$ simulated outcomes:
+
+$$
+\widehat y_{T+h\mid T}^{\mathrm{sim}}
+=\frac{1}{D}\sum_{d=1}^{D}y_{T+h}^{(d)}.
+$$
+
+This average is the simulation-based point forecast.
+
+Plot the three simulation-based point forecasts against the forecast horizon. Add a horizontal line
+at the unconditional mean derived in Question 1.
+
+```{r}
+
+#First origin
+plot(
+  1:H, point_forecasts_stored[, "origin_-2"], type = "l", col = "blue", lwd = 2,
+  ylim = c(-2, 4), xlab = "Forecast Horizon (h)", ylab = "Point Forecast",
+  main = "Simulation Point Forecasts for Process (1)"
+)
+
+#Second origin
+lines(1:H, point_forecasts_stored[, "origin_1"], col = "darkgreen", lwd = 2)
+
+#Third origin
+lines(1:H, point_forecasts_stored[, "origin_4"], col = "red", lwd = 2)
+
+#Unconditional Mean
+abline(h = 1, col = "black", lty = 2, lwd = 1.5)
+
+#Legend
+legend(
+  "topright", 
+  legend = c("y_T = -2", "y_T = 1", "y_T = 4", "Unconditional Mean (mu = 1)"),
+  col = c("blue", "darkgreen", "red", "black"), 
+  lwd = c(2, 2, 2, 1.5), 
+  lty = c(1, 1, 1, 2)
+)
+
+```
+
+Use the plot to answer the following questions:
+
+1. How does the forecast origin affect the point forecast at short horizons?
+
+The forecast origin binds the point forecast at short horizons with forecasts at horizon 1 (h=1) sitting at the initial values so the initial values accurately give short-term predictive information.
+
+2. What happens to the differences between the three forecasts as the horizon increases?
+
+The differences between the three forecasts decrease exponentially towards zero as the horizon increases. By horizon 10 (h=10), the lines seem to merge together.
+
+3. Do the forecasts approach the same value?
+
+Yes, the forecasts approach the same value of 1 as they each start out at different places but as h goes towards infinity, they converge towards 1.
+
+4. How does this pattern illustrate the long-horizon result derived in Question 1(d)?
+
+For question 1(d), the limit was calculated to be 1 as the horizon goes towards infinity, the graph matches this statement as it also converges to 1 as the horizon increases.
+
+Focus on the averages across the simulated paths. Individual future paths continue to fluctuate because new innovations arrive at every future date.
+
+### (b) Forecast uncertainty (10 points)
+
+For each forecast origin and horizon, calculate the variance of the $D$ simulated outcomes:
+
+$$
+V_h^{\mathrm{sim}}
+=\frac{1}{D-1}\sum_{d=1}^{D}
+\left(y_{T+h}^{(d)}-\widehat y_{T+h\mid T}^{\mathrm{sim}}\right)^2.
+$$
+
+Because the point forecast is the conditional mean, this conditional variance provides a
+simulation-based estimate of the forecast MSE.
+
+Plot the simulated forecast variances against the forecast horizon. Add a horizontal line at the unconditional variance derived in Question 1.
+
+```{r}
+# First variance
+plot(
+  1:H, forecast_variances_stored[, "origin_-2"], type = "l", col = "blue", lwd = 2,
+  ylim = c(0, 2), xlab = "Forecast Horizon (h)", ylab = "Forecast Variance (MSE)",
+  main = "Simulation-Based Forecast Uncertainty for Process (1)"
+)
+
+#Second variance
+lines(1:H, forecast_variances_stored[, "origin_1"], col = "darkgreen", lwd = 2)
+
+#Third variance
+lines(1:H, forecast_variances_stored[, "origin_4"], col = "red", lwd = 2)
+
+# Unconditional variance
+abline(h = 1.5625, col = "black", lty = 2, lwd = 1.5)
+
+# Legend
+legend(
+  "bottomright", 
+  legend = c("y_T = -2", "y_T = 1", "y_T = 4", "Unconditional Variance (1.5625)"),
+  col = c("blue", "darkgreen", "red", "black"), 
+  lwd = c(2, 2, 2, 1.5), 
+  lty = c(1, 1, 1, 2)
+)
+
+```
+
+
+Use the plot to answer the following questions:
+
+1. How does forecast uncertainty change as the horizon increases?
+
+The forecast uncertainty increases as the horizon increases as the forecast variance starts out at 1 then as the horizon goes towards infinity, it goes up to a little over 1.5 and hovers around there which is very close to the unconditional variance of 1.5625.
+
+2. Does forecast uncertainty depend on the forecast origin?
+
+The forecast uncertainty doesn't depend on the forecast origin as all three lines had different origins but they had the same forecast uncertainty in the beginning and as time increases, the forecast variance of each line is different but they hover around the unconditional variance.  
+
+3. What value does forecast uncertainty appear to approach?
+
+The forecast uncertainty appears to approach 1.5625 which is the unconditional variance that was calculated in the first question. Initially at the first horizon (h=1), the forecast variance starts out at 1 but then rapidly grows to around 1.5625, which is the unconditional variance, and while some lines do above or below the unconditional variance line, they ultimately stay close to it.
+
+4. How does this pattern illustrate the limiting MSE result derived in Question 1(e)?
+
+In Question 1(e), the calculated limit for the MSE was 1.5625 and so in this graph, we can see it matches as the forecast variance (MSE) also converges to this value as the horizon increases to infinity. There are some instances where the lines go above or below the unconditional variance, but they still stay around the value and don't stray too far from it.
+
+The three simulated variance curves should be similar. Small differences can occur because the results are based on a finite number of simulations.
+
+---
+
+## Empirical Question 3 (45 points)
+
+*Forecasting annual sunspot activity*
+
+The `sunspot.year` data contain annual mean sunspot activity from 1700 through 1988. Sunspot
+activity exhibits recurring movements over time, making this series useful for studying serial dependence and forecasting. In this question, you will examine the series, estimate and diagnose two autoregressive models, evaluate their forecasts under alternative schemes, and produce a final forecast.
+
+Load and prepare the data as follows:
+
+```r
+data("sunspot.year", package = "datasets")
+
+sunspots <- tibble::tibble(
+  year = 1700:1988,
+  y = as.numeric(sunspot.year)
+) |>
+  tsibble::as_tsibble(index = year)
+```
+```{r}
+data("sunspot.year", package = "datasets")
+
+sunspots <- tibble::tibble(
+  year = 1700:1988,
+  y = as.numeric(sunspot.year)
+) |>
+  tsibble::as_tsibble(index = year)
+```
+
+Use 1700–1899 as the initial training period. Reserve the remaining observations for forecast
+evaluation. Use the series in levels throughout the question.
+
+### (a) Initial analysis (6 points)
+
+Using only the initial training period, 1700–1899:
+
+1. Plot the time series.
+```{r}
+training_data <- subset(sunspots, year >= 1700 & year <= 1899)
+plot(
+  x = training_data$year, 
+  y = training_data$y, 
+  type = "l", 
+  col = "darkblue", 
+  lwd = 1.5,
+  xlab = "Year", 
+  ylab = "Sunspot Activity (y)",
+  main = "Annual Average Sunspot Activity (1700-1899)"
+)
+```
+
+2. Plot its sample ACF and PACF.
+
+```{r}
+#ACF
+acf(
+  training_data$y, 
+  lag.max = 35, 
+  col = "darkred", 
+  lwd = 2,
+  main = "1700-1899 ACF"
+)
+```
+```{r}
+#PACF
+pacf(
+  training_data$y, 
+  lag.max = 35, 
+  col = "darkgreen", 
+  lwd = 2,
+  main = "1700-1899 PACF"
+)
+```
+
+3. Describe the main patterns visible in the time-series plot.
+
+There is a cyclic trend that repeats over the years but when it goes towards the cycle's maximum, the increase is sharp and fast while when heading for the minimum, the decrease is more gradual and slow. However, there are some years where the peaks and minimums are less extreme, such as from 1800 to 1825 and also some years where there are extreme peaks and minimum like from 1775 to 1800. There does seem to be a stable baseline as it always returns to around 0 at the end of each cycle.
+
+4. Use the time-series plot, ACF, and PACF to discuss whether covariance stationarity appears reasonable.
+
+The covariance stationarity does seem to be reasonable as the time-series plot does show that there seems to be a stable mean at around 50 with no long-term trend changing the trajectory of the graph. While there are some years where the variance is higher than other years, they don't appear to be abnormally higher and are similar. 
+For the ACF plot, it supports the covariance stationarity being reasonable as the ACF decreases over time so this indicates that the series does return to its mean and doesn't non-stationary roots.
+For the PACF plot, it also supports the covariance stationarity's reasonableness as after the second lag, the correlation drops below the confidence interval lines and while there are a few lags where it is near or over confidence interval line, it isn't consistently on or over those lines.
+
+5. Describe the recurring cyclical behavior and explain what the ACF reveals about its persistence.
+
+The cyclic trend peaks at the fifth year and then a minimum at the 10th year and so this trend repeats about every 10 years and is present throughout the time frame. The ACF plot corroborates this trend as the lags have a wave pattern which indicates there is seasonality. The waves are slow and gradual so this there is a strong and serial persistence for the cycles so any shocks or disturbances don't dissipate quickly and it takes a long time for the series to go back to its unconditional mean if there are any shocks or disturbances.   
+
+Because these are annual data with one observation per year, recurring movements should be
+interpreted as cyclical behavior rather than within-year seasonality.
+
+### (b) Model estimation (6 points)
+
+Consider the following two models, each with an intercept:
+
+$$
+\operatorname{AR}(1):
+\qquad
+y_t=c+\phi_1y_{t-1}+\varepsilon_t,
+$$
+
+and
+
+$$
+\operatorname{AR}(4):
+\qquad
+y_t=c+\phi_1y_{t-1}+\phi_2y_{t-2}
++\phi_3y_{t-3}+\phi_4y_{t-4}+\varepsilon_t.
+$$
+
+Using the initial training period:
+
+1. Estimate both models in levels using maximum likelihood.
+
+```{r}
+ar_training_data <- training_data$y
+#AR1
+model_ar1 <- arima(ar_training_data, order = c(1, 0, 0), method = "ML")
+#AR4
+model_ar4 <- arima(ar_training_data, order = c(4, 0, 0), method = "ML")
+
+print("Model_ar1")
+print(model_ar1)
+
+print("Model_ar2")
+print(model_ar4)
+```
+
+2. Report their estimated coefficients.
+
+AR(1) Model:
+The estimated coefficients for the AR(1) Model are 0.8167 with an intercept of 42.6028. These two values correspond to the autoregressive coefficient and unconditional mean of the model. To find c, the intercept, it is known that $c = \mu (1-\phi)$, so we plug in the values that the model output gave and it becomes $c = 42.6028 (1-0.8167)$ which is approximately equal to 7.8091. Plugging in these values, the model for AR(1) is
+
+$y_t=7.8091+0.8167y_{t-1}+\varepsilon_t$
+
+AR(4) Model:
+The estimated coefficients for the AR(1) Model are 1.3438, -0.6443, 0.0004, and -0.0254, with an intercept of 43.9328. The first four values are the autoregressive coefficients and the intercept is the unconditional mean of the model. To find c, the intercept, it is known that $c = \mu (1-\phi)$, so we plug in the values that the model output gave and it becomes $c = 43.9328 (1-(1.3438 - 0.6443 + 0.0004 - 0.0254))$ which is approximately equal to 14.3001. Plugging in these values, the model for AR(4) is
+
+$y_t=14.3001+1.3438y_{t-1}-0.6443y_{t-2}+0.0004y_{t-3}-0.0254y_{t-4}+\varepsilon_t$
+
+3. Interpret the estimated AR coefficients and compare the persistence captured by the two models.
+
+For the AR(1) Model, there is only one autoregressive coefficient and it is positive 0.8167 so this means that if the sunspot activity is above its unconditional mean, 81.67% of the excess carries over to the next year. 
+
+For the AR(4) Model, the coefficients are both positive and negative with a positive coefficient above 1 at lag 1 which gives a strong start, while the negative coefficient at lag 2 slows it down. This alternation is required to generate cyclic waves, which is what the graph contains.
+
+The persistence of AR(1) Model is 0.8167 while it is the sum of the coefficients for the AR(4) model which is 0.6745 so the AR(1)'s model has a higher persistence than AR(4)'s meaning that shocks and disturbances are more resistant in AR(1)'s model compared to AR(4)'s, but it only has one autoregressive coefficient and so there is no cycle to it unlike with AR(4).  
+
+Treat the AR(1) as the parsimonious benchmark and the AR(4) as the richer competitor.
+
+> These are two prespecified models. Do not search for another ARMA order. Full model identification
+> using the Box–Jenkins procedure is introduced later in the course.
+
+### (c) Model diagnostics (6 points)
+
+For each fitted model:
+
+1. Plot the residual ACF.
+
+```{r}
+#AR(1) model
+acf(
+  residuals(model_ar1), 
+  lag.max = 20, 
+  col = "darkred", 
+  lwd = 2,
+  main = "AR(1) Model Residual ACF"
+)
+```
+
+```{r}
+#AR(4) Model
+
+acf(
+  residuals(model_ar4), 
+  lag.max = 20, 
+  col = "darkgreen", 
+  lwd = 2,
+  main = "AR(4) Model Residual ACF"
+)
+
+```
+
+
+2. Apply the Box–Ljung test using 20 lags. Use `fitdf = 1` for the AR(1) and `fitdf = 4` for the AR(4).
+
+```{r}
+#AR(1) Model
+Box.test(residuals(model_ar1), lag = 20, type = "Ljung-Box", fitdf = 1)
+```
+
+```{r}
+#AR(4) Model
+Box.test(residuals(model_ar4), lag = 20, type = "Ljung-Box", fitdf = 4)
+```
+3. Determine whether the residuals contain systematic autocorrelation.
+
+For the AR(1) model, the residuals do contain systematic autocorrelation as indicated by the Box-Ljung test and the ACF plot. The p-value from the Box-Ljung test is less than 2.2e-16 so we reject the null hypothesis that the residuals are white noise. The ACF plot shows many lags that cross the 95% confidence interval lines and these are they are cyclical waves so they are the cyclical trend in the model that hasn't been accounted for.
+
+For the AR(4) model, the p-value is less than 0.05 so we reject the null hypothesis that it is white noise. Normally, this could indicate that the residuals have systematic autocorrelation but looking at the ACF plot, while there are some lags that cross the 95% confidence interval lines, it is not nearly as much as in the AR(1) Model so this model is successful in stripping away the cyclic pattern and leaving only a small amount of high frequency noises.
+
+4. Conclude which model captures more of the serial dependence in the training data.
+
+The AR(4) Model captures more of the serial dependence compared to the AR(1) model as the AT(4) model captures the curve of the graph but the AR(1) model doesn't capture it as seen in the ACF plots. While the p-values for both models are below 0.05, the AR(1) model's p-value is much smaller compared to the AR(4) model and so even if we choose a lower value for the alpha, such as 0.01 or 0.001, we would still be able to reject the null hypothesis, that the residuals are white noise, for the AR(1) model but not the AR(4) model.
+
+It is possible that neither prespecified model produces completely white-noise residuals. Base your conclusion on both the residual ACF and the Box–Ljung test.
+
+### (d) Forecast evaluation (15 points)
+
+Evaluate both models at horizons
+
+$$
+h=1\quad\text{and}\quad h=4
+$$
+
+using forecast origins from 1899 through 1984. At every origin, use only observations available
+through that year. Generate forecasts through four steps ahead and retain the forecasts at
+$h=1$ and $h=4$.
+
+Apply the following two evaluation schemes:
+
+1. **Rolling window:** Re-estimate each model at every origin using the most recent 200 observations. For example, at origin 1900, estimate the model using 1701–1900.
+   
+```{r}
+origins <- 1899:1984
+N <- length(origins)
+
+#Rolling window
+err_roll_ar1_h1 <- numeric(N)
+err_roll_ar1_h4 <- numeric(N)
+err_roll_ar4_h1 <- numeric(N)
+err_roll_ar4_h4 <- numeric(N)
+
+for (i in seq_along(origins)) {
+  T_origin <- origins[i]
+  
+  actual_h1 <- sunspots$y[sunspots$year == (T_origin + 1)]
+  actual_h4 <- sunspots$y[sunspots$year == (T_origin + 4)]
+  
+  start_roll <- T_origin - 200 + 1
+  data_roll  <- sunspots$y[sunspots$year >= start_roll & sunspots$year <= T_origin]
+  
+  fit_ar1_roll <- arima(data_roll, order = c(1, 0, 0), method = "ML")
+  fit_ar4_roll <- arima(data_roll, order = c(4, 0, 0), method = "ML")
+  
+  fc_ar1_roll <- predict(fit_ar1_roll, n.ahead = 4)$pred
+  fc_ar4_roll <- predict(fit_ar4_roll, n.ahead = 4)$pred
+  
+  err_roll_ar1_h1[i] <- actual_h1 - fc_ar1_roll[1]
+  err_roll_ar1_h4[i] <- actual_h4 - fc_ar1_roll[4]
+  err_roll_ar4_h1[i] <- actual_h1 - fc_ar4_roll[1]
+  err_roll_ar4_h4[i] <- actual_h4 - fc_ar4_roll[4]
+}
+```
+   
+   
+2. **Expanding window:** Re-estimate each model at every origin using all observations from 1700 through the current origin. For example, at origin 1900, estimate the model using 1700–1900.
+
+```{r}
+#Expanding window
+for (i in seq_along(origins)) {
+  T_origin <- origins[i]
+  
+  actual_h1 <- sunspots$y[sunspots$year == (T_origin + 1)]
+  actual_h4 <- sunspots$y[sunspots$year == (T_origin + 4)]
+  err_exp_ar1_h1  <- numeric(N)
+  err_exp_ar1_h4  <- numeric(N)
+  err_exp_ar4_h1  <- numeric(N)
+  err_exp_ar4_h4  <- numeric(N)
+  
+  data_exp <- sunspots$y[sunspots$year >= 1700 & sunspots$year <= T_origin]
+  
+  fit_ar1_exp <- arima(data_exp, order = c(1, 0, 0), method = "ML")
+  fit_ar4_exp <- arima(data_exp, order = c(4, 0, 0), method = "ML")
+  
+  fc_ar1_exp <- predict(fit_ar1_exp, n.ahead = 4)$pred
+  fc_ar4_exp <- predict(fit_ar4_exp, n.ahead = 4)$pred
+  
+  # Calculate errors: e = Actual - Predicted
+  err_exp_ar1_h1[i] <- actual_h1 - fc_ar1_exp[1]
+  err_exp_ar1_h4[i] <- actual_h4 - fc_ar1_exp[4]
+  err_exp_ar4_h1[i] <- actual_h1 - fc_ar4_exp[1]
+  err_exp_ar4_h4[i] <- actual_h4 - fc_ar4_exp[4]
+}
+```
+
+
+Define the forecast error as
+
+$$
+e_{t+h\mid t}
+=y_{t+h}-\widehat y_{t+h\mid t}.
+$$
+
+For each model, evaluation scheme, and forecast horizon, calculate
+
+$$
+\operatorname{ME}_h
+=\frac{1}{N}\sum_{t=1}^{N}e_{t+h\mid t}
+$$
+
+and
+
+$$
+\operatorname{RMSE}_h
+=\sqrt{\frac{1}{N}\sum_{t=1}^{N}e_{t+h\mid t}^{\,2}}.
+$$
+```{r}
+compute_metrics <- function(errors) {
+  me   <- mean(errors)
+  rmse <- sqrt(mean(errors^2))
+  c(ME = round(me, 3), RMSE = round(rmse, 3))
+}
+
+#Rolling  errors
+print("Rolling errors- AR1 and H1 ME:")
+metrics_roll_ar1_h1 <- compute_metrics(err_roll_ar1_h1)
+print(metrics_roll_ar1_h1["ME"])
+print("Rolling errors- AR1 and H1 RMSE:")
+print(metrics_roll_ar1_h1["RMSE"])
+print("Rolling errors- AR1 and H4 ME:")
+metrics_roll_ar1_h4 <- compute_metrics(err_roll_ar1_h4)
+print(metrics_roll_ar1_h4["ME"])
+print("Rolling errors- AR1 and H4 RMSE:")
+print(metrics_roll_ar1_h4["RMSE"])
+print("Rolling errors- AR4 and H1 ME:")
+metrics_roll_ar4_h1 <- compute_metrics(err_roll_ar4_h1)
+print(metrics_roll_ar4_h1["ME"])
+print("Rolling errors- AR4 and H1 RMSE:")
+print(metrics_roll_ar4_h1["RMSE"])
+print("Rolling errors- AR4 and H4 ME:")
+metrics_roll_ar4_h4 <- compute_metrics(err_roll_ar4_h4)
+print(metrics_roll_ar4_h4["ME"])
+print("Rolling errors- AR4 and H4 RMSE:")
+print(metrics_roll_ar4_h4["RMSE"])
+
+#Expanding errors
+print("Expanding errors- AR1 and H1 ME:")
+metrics_exp_ar1_h1  <- compute_metrics(err_exp_ar1_h1)
+print(metrics_exp_ar1_h1["ME"])
+print("Expanding errors- AR1 and H1 RMSE:")
+print(metrics_exp_ar1_h1["RMSE"])
+print("Expanding errors- AR1 and H4 ME:")
+metrics_exp_ar1_h4  <- compute_metrics(err_exp_ar1_h4)
+print(metrics_exp_ar1_h4["ME"])
+print("Expanding errors- AR1 and H4 RMSE:")
+print(metrics_exp_ar1_h4["RMSE"])
+print("Expanding errors- AR4 and H1 ME:")
+metrics_exp_ar4_h1  <- compute_metrics(err_exp_ar4_h1)
+print(metrics_exp_ar4_h1["ME"])
+print("Expanding errors- AR4 and H1 RMSE:")
+print(metrics_exp_ar4_h1["RMSE"])
+print("Expanding errors- AR4 and H4 ME:")
+metrics_exp_ar4_h4  <- compute_metrics(err_exp_ar4_h4)
+print(metrics_exp_ar4_h4["ME"])
+print("Expanding errors- AR4 and H4 RMSE:")
+print(metrics_exp_ar4_h4["RMSE"])
+
+```
+
+Complete the following table:
+
+\begingroup\small
+
+| Evaluation scheme | Model | ME: $h=1$ | RMSE: $h=1$ | ME: $h=4$ | RMSE: $h=4$ |
+|-------------------|-------|-----------:|-------------:|-----------:|-------------:|
+| Rolling window | AR(1) | 2.123 | 27.195 | 7.881 | 59.404 |
+| Rolling window | AR(4) | 3.819 | 19.349 | 18.569 | 42.564 |
+| Expanding window | AR(1) | -0.33 | 3.059 | 0.618 | 5.733 |
+| Expanding window | AR(4) | -0.126 | 1.17 | 0.738 | 6.843 |
+
+\endgroup
+
+Values of ME closer to zero indicate less forecast bias. Smaller RMSE values indicate greater forecast accuracy.
+
+Answer: 
+
+1. Which model performs better at each horizon?
+
+For the rolling window, the ME of AR(4) is slightly further from zero than AR(1) but its RMSE was largely smaller than AR(1) for the first horizon. Meanwhile for the expanding window, AR(4)'s ME was slightly closer to zero than AR(1) and its RMSE is smaller than AR(1)'s at the first horizon. From these observations, AR(4)'s model has the better forecast accuracy at the first horizon for both the rolling and expanding window and it has less forecast bias for the expanding window, but for the rolling window, AR(1) has less forecast bias.
+
+For the rolling window at the fourth horizon, the ME of AR(4) is further away from zero than AR(1) but AR(4)'s RMSE was much lower than AR(1)'s. As for the expanding window, the ME of AR(4) is slightly further from zero than AR(1) and the RMSE is larger than AR(1)'s at the fourth horizon. From these observations, AR(1)'s forecast accuracy is better in the expanding window and its forecast bias in the rolling and expanding window has less bias than AR(4)'s, but the forecast accuracy of AR(4) is better in the expanding window.
+
+
+2. How does the evaluation scheme affect forecast accuracy?
+
+For the rolling window, the ME and RMSE values are further from zero and are much larger for both the models but with the expanding window, they are closer to zero and much smaller for both models again. The expanding window increases the forecast accuracy of both windows while the forecast accuracy is not as accurate in the rolling window.
+
+3. Are the conclusions about the preferred model consistent across the two evaluation schemes?
+
+No the conclusions about the preferred model is not consistent across the two evaluation schemes as the AR(4) model is the preferred model for horizon 1 but for horizon 4, AR(1) becomes the preferred model.
+
+### (e) Forecast-accuracy test (7 points)
+
+Using the one-step-ahead forecasts from the expanding-window evaluation:
+
+1. Determine whether the AR(1) and AR(4) are nested or non-nested models. Briefly justify your answer.
+
+AR(1) and AR(4) are nested models as AR(1) only looks at the previous year while AR(4) looks at the previous 4 years and so AR(1) is nested inside AR(4)
+
+2. Based on that conclusion, choose the appropriate forecast-accuracy test: the Diebold-Mariano test for non-nested models or the Clark-West test for nested models.
+
+The Clark-West test would be appropriate forecast-accuracy test as the models are nested.
+
+3. Apply `pretest::dm_cw()` to the matched AR(1) and AR(4) forecast errors, following the model ordering described in the function documentation. The function reports results for both tests; report only the statistic and one-sided $p$-value for the test you selected in step 2.
+
+```{r}
+library(pretest)
+test_results <- pretest::dm_cw(
+  Ehat1 = err_exp_ar1_h1, 
+  Ehat2 = err_exp_ar4_h1
+)
+print(test_results)
+```
+
+The statistic is 1.005865 and the one-sided p-value is 0.1572402 for the Clark Test.
+
+4. State the null and alternative hypotheses for the selected test.
+
+For the Clark test, the null hypotheses is that the AR(1) model forecasts as or more accurately than the AR(4) model while the alternative hypotheses is that the AR(1) model forecast less accurately than the AR(4) model.
+
+5. Use the test result to determine whether there is sufficient evidence that one model forecasts more accurately than the other.
+
+The p-value for the Clark Test is 0.1572402 which is more than 0.05 so we fail to reject the null hypotheses and there is not enough evidence to conclude that one model forecasts more accurately than the other.  
+
+6. Explain whether this conclusion agrees with the RMSE comparison.
+This conclusion doesn't agree with the RMSE comparison as the AR(4) model seemed to have a greater forecast accuracy than the AR(1) model in general but the test does not support this claim.
+
+### (f) Final forecast (5 points)
+
+Based on the diagnostics, forecast accuracy, and statistical test:
+
+1. Select either the AR(1) or AR(4).
+AR(4)
+2. Re-estimate the selected model using the complete 1700–1988 sample.
+```{r}
+full_dataset <- as.numeric(sunspot.year)
+
+final_ar4 <- arima(full_dataset, order = c(4, 0, 0), method = "ML")
+print(final_ar4)
+```
+
+3. Produce and briefly interpret a point forecast and 95% forecast interval for 1989.
+```{r}
+forecast_1989 <- predict(final_ar4, n.ahead = 1)
+
+pt_forecast <- as.numeric(forecast_1989$pred)
+std_error   <- as.numeric(forecast_1989$se)
+
+#95% forecast interval
+lower_95 <- pt_forecast - 1.96 * std_error
+upper_95 <- pt_forecast + 1.96 * std_error
+
+print("1989 Point Forecast:")
+print(pt_forecast)
+
+print("95% Forecast Interval:")
+print(lower_95)
+print(upper_95)
+```
+
+The point forecast is 131.505 which means that the average sunspot score is 131.505 for 1989. We are 95% confident that the actual values at 1989 will fall within 99.33913 and 163.6709.
+
+---
+
+\newpage
+
+## Time budget
+
+| Question | Type | Estimate |
+|---|---|---|
+| Q1 | Analytic — properties, recursive forecasts, and MSE | ~1.5–2 hours |
+| Q2 | Simulation — forecast convergence and uncertainty | ~1.5 hours |
+| Q3 | Applied — sunspot forecast evaluation | ~3.5–4 hours |
+| **Total** | | **~6.5–7.5 hours** |
+
+---
+
+## Data
+
+- Question 1: no data.
+- Question 2: simulated data only, using the AR(1) process specified in Analytical Question 1.
+- Question 3: `datasets::sunspot.year`, annual Wolf sunspot numbers from 1700 through 1988.
+
+## References
+
+- Hyndman, R. J., & Athanasopoulos, G. (2021). [*Forecasting: Principles and Practice*
+  (3rd ed.)](https://otexts.com/fpp3/). OTexts. Ch. 5 (accuracy and time-series cross-validation)
+  and Ch. 9 (stationarity, ARMA models, and ARIMA forecasting).
+- Diebold, F. X., & Mariano, R. S. (1995). Comparing predictive accuracy. *J. Business & Economic Statistics*, 13(3).
+- Clark, T. E., & West, K. D. (2007). Approximately normal tests for equal predictive accuracy in nested models. *J. Econometrics*, 138(1).
+- Data: `datasets::sunspot.year` (annual Wolf sunspot numbers).
